@@ -1,0 +1,13 @@
+# Arduino
+build/
+*.hex
+*.elf
+*.bin
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Sistema
+Thumbs.db
+.DS_Store
