@@ -4,12 +4,14 @@
 
 #include "RFIDUtils.h"
 
+#ifdef RFID_ENABLED
+
+namespace _cfg = com::elemental::principal;
+
 namespace com {
 namespace elemental {
 namespace biblioteca {
 namespace rfid {
-
-  using namespace com::elemental::principal;  // acceso a config
 
   // ── printFirmwareVersion ────────────────────────────────────
   void printFirmwareVersion(MFRC522 &rfid) {
@@ -40,15 +42,15 @@ namespace rfid {
 
   // ── isAuthorized ────────────────────────────────────────────
   bool isAuthorized(MFRC522::Uid *uid) {
-    if (uid->size != UID_LENGTH) return false;
+    if (uid->size != _cfg::UID_LENGTH) return false;
 
-    for (byte card = 0; card < NUM_AUTHORIZED_CARDS; card++) {
+    for (byte card = 0; card < _cfg::NUM_AUTHORIZED_CARDS; card++) {
       Serial.print(F("Comparando con tarjeta #"));
       Serial.println(card + 1);
 
       bool match = true;
-      for (byte b = 0; b < UID_LENGTH; b++) {
-        if (uid->uidByte[b] != AUTHORIZED_UIDS[card][b]) {
+      for (byte b = 0; b < _cfg::UID_LENGTH; b++) {
+        if (uid->uidByte[b] != _cfg::AUTHORIZED_UIDS[card][b]) {
           match = false;
           break;
         }
@@ -63,3 +65,5 @@ namespace rfid {
 } // namespace biblioteca
 } // namespace elemental
 } // namespace com
+
+#endif // RFID_ENABLED

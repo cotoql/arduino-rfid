@@ -1,5 +1,8 @@
 #pragma once
 
+#include "../../principal/config.h"
+#ifdef WIFI_ENABLED
+
 // ============================================================
 //  com::elemental::biblioteca::network::RestClient
 //  Cliente HTTP liviano sobre AT commands del ESP-01.
@@ -71,3 +74,5 @@ namespace network {
 } // namespace biblioteca
 } // namespace elemental
 } // namespace com
+
+#endif // WIFI_ENABLED

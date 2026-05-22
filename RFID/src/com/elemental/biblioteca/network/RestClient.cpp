@@ -4,12 +4,15 @@
 
 #include "RestClient.h"
 
+#ifdef WIFI_ENABLED
+
+// Alias explícito para evitar problemas de resolución en AVR-GCC
+namespace _cfg = com::elemental::principal;
+
 namespace com {
 namespace elemental {
 namespace biblioteca {
 namespace network {
-
-  using namespace com::elemental::principal;
 
   // ════════════════════════════════════════════════════════════
   //  JsonResponse::getValue
@@ -78,7 +81,7 @@ namespace network {
     // Construir request HTTP/1.1
     String request = "GET " + path + " HTTP/1.1\r\n";
     request += "Host: ";
-    request += SERVER_HOST;
+    request += _cfg::SERVER_HOST;
     request += "\r\n";
     request += "Accept: application/json\r\n";
     request += "Connection: close\r\n\r\n";
@@ -121,7 +124,7 @@ namespace network {
     // Construir request HTTP/1.1
     String request = "POST " + path + " HTTP/1.1\r\n";
     request += "Host: ";
-    request += SERVER_HOST;
+    request += _cfg::SERVER_HOST;
     request += "\r\n";
     request += "Content-Type: application/json\r\n";
     request += "Accept: application/json\r\n";
@@ -153,9 +156,9 @@ namespace network {
   // ── openConnection() ─────────────────────────────────────────
   bool RestClient::openConnection() {
     String cmd = "AT+CIPSTART=\"TCP\",\"";
-    cmd += SERVER_HOST;
+    cmd += _cfg::SERVER_HOST;
     cmd += "\",";
-    cmd += String(SERVER_PORT);
+    cmd += String(_cfg::SERVER_PORT);
 
     String resp = _wifi.sendAT(cmd, 8000);
 
@@ -187,7 +190,7 @@ namespace network {
     }
 
     // Enviar el HTTP request real
-    return _wifi.sendAT(httpRequest, HTTP_TIMEOUT_MS);
+    return _wifi.sendAT(httpRequest, _cfg::HTTP_TIMEOUT_MS);
   }
 
   // ── parseHttpCode() ──────────────────────────────────────────
@@ -226,3 +229,5 @@ namespace network {
 } // namespace biblioteca
 } // namespace elemental
 } // namespace com
+
+#endif // WIFI_ENABLED

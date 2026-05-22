@@ -8,19 +8,29 @@ namespace com {
 namespace elemental {
 namespace principal {
 
-  namespace rfidlib    = com::elemental::biblioteca::rfid;
   namespace serialib   = com::elemental::biblioteca::utils;
-  namespace displaylib = com::elemental::biblioteca::display;
-  namespace netlib     = com::elemental::biblioteca::network;
-  namespace sensorlib  = com::elemental::biblioteca::sensor;
+
+  #ifdef RFID_ENABLED
+    namespace rfidlib  = com::elemental::biblioteca::rfid;
+  #endif
 
   // ── Constructor ────────────────────────────────────────────
   RFIDController::RFIDController(byte ssPin, byte rstPin)
-    : _rfid(ssPin, rstPin),
-      _lcd(LCD_I2C_ADDRESS, LCD_COLS, LCD_ROWS),
-      _wifi(Serial3),
-      _rest(_wifi),
-      _pir(PIR_PIN, _lcd, _rest)
+    : _lcd(LCD_I2C_ADDRESS, LCD_COLS, LCD_ROWS)
+    #ifdef RFID_ENABLED
+      , _rfid(ssPin, rstPin)
+    #endif
+    #ifdef WIFI_ENABLED
+      , _wifi(Serial3)
+      , _rest(_wifi)
+      #ifdef PIR_REPORT_WIFI
+        , _pir(PIR_PIN, _lcd, _rest)
+      #else
+        , _pir(PIR_PIN, _lcd)
+      #endif
+    #else
+      , _pir(PIR_PIN, _lcd)
+    #endif
   {}
 
   // ── begin() ────────────────────────────────────────────────
@@ -28,41 +38,51 @@ namespace principal {
     _lcd.begin();
     _lcd.printLine(0, F("  Iniciando...      "));
 
-    // ── MFRC522 ──────────────────────────────────────────────
-    pinMode(MEGA_SS_PIN, OUTPUT);
-    pinMode(SS_PIN,      OUTPUT);
-    digitalWrite(SS_PIN, HIGH);
-    pinMode(RST_PIN, OUTPUT);
-    digitalWrite(RST_PIN, HIGH);
-    delay(DELAY_INIT_MS);
+    // ── RFID (opcional) ──────────────────────────────────────
+    #ifdef RFID_ENABLED
+      pinMode(MEGA_SS_PIN, OUTPUT);
+      pinMode(SS_PIN,      OUTPUT);
+      digitalWrite(SS_PIN, HIGH);
+      pinMode(RST_PIN, OUTPUT);
+      digitalWrite(RST_PIN, HIGH);
+      delay(DELAY_INIT_MS);
 
-    SPI.begin();
-    SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
-    _rfid.PCD_Init();
-    delay(DELAY_INIT_MS);
+      SPI.begin();
+      SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
+      _rfid.PCD_Init();
+      delay(DELAY_INIT_MS);
 
-    byte version = _rfid.PCD_ReadRegister(MFRC522::VersionReg);
-    if (version == 0x00 || version == 0xFF) {
-      serialib::printError(F("Sin comunicacion SPI con MFRC522"));
-      _lcd.printLine(1, F("  ERROR: Sin RFID   "));
-      return false;
-    }
-    _rfid.PCD_Init();
-    rfidlib::printFirmwareVersion(_rfid);
-    serialib::printOK(F("MFRC522 listo"));
+      byte version = _rfid.PCD_ReadRegister(MFRC522::VersionReg);
+      if (version == 0x00 || version == 0xFF) {
+        serialib::printError(F("Sin comunicacion SPI con MFRC522"));
+        _lcd.printLine(1, F("  ERROR: Sin RFID   "));
+        return false;
+      }
+      _rfid.PCD_Init();
+      rfidlib::printFirmwareVersion(_rfid);
+      serialib::printOK(F("MFRC522 listo"));
+    #else
+      Serial.println(F("[RFID] Deshabilitado por config"));
+      _lcd.printLine(1, F("  Sin RFID          "));
+    #endif
 
-    // ── WiFi ─────────────────────────────────────────────────
-    _lcd.printLine(1, F("  Conectando WiFi   "));
-    if (!_wifi.begin()) {
-      serialib::printError(F("Sin conexion WiFi"));
-      _lcd.printLine(1, F("  ERROR: Sin WiFi   "));
-    } else {
-      serialib::printOK(F("WiFi conectado"));
-      _lcd.printLine(1, F("  WiFi OK           "));
-    }
+    // ── WiFi (opcional) ──────────────────────────────────────
+    #ifdef WIFI_ENABLED
+      _lcd.printLine(1, F("  Conectando WiFi   "));
+      if (!_wifi.begin()) {
+        serialib::printError(F("Sin conexion WiFi"));
+        _lcd.printLine(1, F("  ERROR: Sin WiFi   "));
+      } else {
+        serialib::printOK(F("WiFi conectado"));
+        _lcd.printLine(1, F("  WiFi OK           "));
+      }
+    #else
+      Serial.println(F("[WiFi] Deshabilitado por config"));
+      _lcd.printLine(1, F("  Sin WiFi          "));
+    #endif
 
     // ── PIR ──────────────────────────────────────────────────
-    _pir.begin();  // pasar true para esperar calibración de 30s
+    _pir.begin();
 
     delay(1000);
     _lcd.showReady();
@@ -71,82 +91,72 @@ namespace principal {
 
   // ── update() ───────────────────────────────────────────────
   void RFIDController::update() {
-    // Verificar PIR en cada ciclo del loop
     _pir.update();
 
-    // Verificar tarjeta RFID
-    if (!_rfid.PICC_IsNewCardPresent()) return;
-    if (!_rfid.PICC_ReadCardSerial())   return;
+    #ifdef RFID_ENABLED
+      if (!_rfid.PICC_IsNewCardPresent()) return;
+      if (!_rfid.PICC_ReadCardSerial())   return;
 
-    serialib::printSeparator();
-    String uid = uidToString(&_rfid.uid);
+      serialib::printSeparator();
+      String uid = uidToString(&_rfid.uid);
+      Serial.print(F("UID: "));
+      Serial.println(uid);
 
-    Serial.print(F("UID: "));
-    Serial.println(uid);
+      _lcd.showScanning(uid);
+      processCard(uid);
 
-    _lcd.showScanning(uid);
-    processCard(uid);
-
-    serialib::printSeparator();
-    _rfid.PICC_HaltA();
-    delay(DELAY_AFTER_CARD_MS);
-    _lcd.showReady();
+      serialib::printSeparator();
+      _rfid.PICC_HaltA();
+      delay(DELAY_AFTER_CARD_MS);
+      _lcd.showReady();
+    #endif
   }
 
-  // ── processCard() ──────────────────────────────────────────
+  // ── Métodos RFID (solo si RFID_ENABLED) ────────────────────
+  #ifdef RFID_ENABLED
+
   void RFIDController::processCard(const String &uid) {
-    Serial.println(F("[REST] Consultando servidor..."));
-    _lcd.printLine(2, F("  Consultando...    "));
+    #ifdef WIFI_ENABLED
+      Serial.println(F("[REST] Consultando servidor..."));
+      _lcd.printLine(2, F("  Consultando...    "));
 
-    String path = "/registrar?tag=" + uid;
-    netlib::JsonResponse resp = _rest.get(path);
+      String path = "/registrar?tag=" + uid;
+      com::elemental::biblioteca::network::JsonResponse resp =
+        _rest.get(path);
 
-    if (!resp.ok) {
-      Serial.println(F("[REST] Sin respuesta, verificando local"));
-      if (rfidlib::isAuthorized(&_rfid.uid)) {
+      if (!resp.ok) {
+        Serial.println(F("[REST] Sin respuesta, verificando local"));
+        rfidlib::isAuthorized(&_rfid.uid) ? grantAccess() : denyAccess();
+        return;
+      }
+
+      String acceso = resp.getValue("acceso");
+      String nombre = resp.getValue("nombre");
+
+      if (acceso == "true" || acceso == "1") {
         grantAccess();
+        if (nombre.length() > 0)
+          _lcd.printLine(3, "  Hola " + nombre + "!      ");
       } else {
         denyAccess();
       }
-      return;
-    }
 
-    String acceso = resp.getValue("acceso");
-    String nombre = resp.getValue("nombre");
-
-    if (acceso == "true" || acceso == "1") {
-      grantAccess();
-      if (nombre.length() > 0) {
-        _lcd.printLine(3, "  Hola " + nombre + "!      ");
-      }
-    } else {
-      denyAccess();
-    }
+    #else
+      Serial.println(F("[RFID] Verificando localmente..."));
+      rfidlib::isAuthorized(&_rfid.uid) ? grantAccess() : denyAccess();
+    #endif
   }
 
-  // ── grantAccess() ──────────────────────────────────────────
   void RFIDController::grantAccess() {
     serialib::printOK(F("ACCESO CONCEDIDO"));
     _lcd.showGranted();
-
-    // Ejemplo relé en pin 7:
-    //   digitalWrite(7, HIGH);
-    //   delay(3000);
-    //   digitalWrite(7, LOW);
   }
 
-  // ── denyAccess() ───────────────────────────────────────────
   void RFIDController::denyAccess() {
     serialib::printError(F("ACCESO DENEGADO"));
     _lcd.showDenied();
-
-    // Ejemplo LED rojo en pin 8:
-    //   digitalWrite(8, HIGH);
-    //   delay(500);
-    //   digitalWrite(8, LOW);
   }
 
-  // ── uidToString() ──────────────────────────────────────────
   String RFIDController::uidToString(MFRC522::Uid *uid) {
     String result = "";
     for (byte i = 0; i < uid->size; i++) {
@@ -157,6 +167,8 @@ namespace principal {
     result.toUpperCase();
     return result;
   }
+
+  #endif // RFID_ENABLED
 
 } // namespace principal
 } // namespace elemental

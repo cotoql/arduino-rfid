@@ -5,15 +5,21 @@
 // ============================================================
 
 #include <Arduino.h>
-#include <SPI.h>
-#include <MFRC522.h>
 #include "config.h"
-#include "../biblioteca/rfid/RFIDUtils.h"
 #include "../biblioteca/utils/SerialUtils.h"
 #include "../biblioteca/display/LCDDisplay.h"
-#include "../biblioteca/network/WiFiManager.h"
-#include "../biblioteca/network/RestClient.h"
 #include "../biblioteca/sensor/PIRSensor.h"
+
+#ifdef RFID_ENABLED
+  #include <SPI.h>
+  #include <MFRC522.h>
+  #include "../biblioteca/rfid/RFIDUtils.h"
+#endif
+
+#ifdef WIFI_ENABLED
+  #include "../biblioteca/network/WiFiManager.h"
+  #include "../biblioteca/network/RestClient.h"
+#endif
 
 namespace com {
 namespace elemental {
@@ -23,23 +29,35 @@ namespace principal {
   public:
     RFIDController(byte ssPin, byte rstPin);
 
-    // Inicializa MFRC522, LCD, WiFi y PIR
     bool begin();
-
-    // Llamar desde loop()
     void update();
 
   private:
-    MFRC522  _rfid;
-    com::elemental::biblioteca::display::LCDDisplay  _lcd;
-    com::elemental::biblioteca::network::WiFiManager _wifi;
-    com::elemental::biblioteca::network::RestClient  _rest;
-    com::elemental::biblioteca::sensor::PIRSensor    _pir;
+    // ── Orden de declaración = orden de inicialización ────────
+    // C++ inicializa los miembros en el orden declarado aquí,
+    // independientemente del orden en el constructor.
+    // No cambiar sin ajustar la lista de inicialización.
 
-    String uidToString(MFRC522::Uid *uid);
-    void processCard(const String &uid);
-    void grantAccess();
-    void denyAccess();
+    com::elemental::biblioteca::display::LCDDisplay _lcd;   // 1° sin dependencias
+
+    #ifdef RFID_ENABLED
+      MFRC522 _rfid;                                        // 2° depende de SPI
+    #endif
+
+    #ifdef WIFI_ENABLED
+      com::elemental::biblioteca::network::WiFiManager _wifi; // 3° depende de Serial3
+      com::elemental::biblioteca::network::RestClient  _rest; // 4° depende de _wifi
+    #endif
+
+    com::elemental::biblioteca::sensor::PIRSensor _pir;     // 5° depende de _lcd y opcionalmente _rest
+
+    // ── Métodos privados RFID ─────────────────────────────────
+    #ifdef RFID_ENABLED
+      String uidToString(MFRC522::Uid *uid);
+      void processCard(const String &uid);
+      void grantAccess();
+      void denyAccess();
+    #endif
   };
 
 } // namespace principal

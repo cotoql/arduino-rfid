@@ -4,6 +4,8 @@
 
 #include "WiFiManager.h"
 
+#ifdef WIFI_ENABLED
+
 namespace com {
 namespace elemental {
 namespace biblioteca {
@@ -135,3 +137,5 @@ namespace network {
 } // namespace biblioteca
 } // namespace elemental
 } // namespace com
+
+#endif // WIFI_ENABLED

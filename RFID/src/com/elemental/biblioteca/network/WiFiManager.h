@@ -1,5 +1,8 @@
 #pragma once
 
+#include "../../principal/config.h"
+#ifdef WIFI_ENABLED
+
 // ============================================================
 //  com::elemental::biblioteca::network::WiFiManager
 //  Maneja la conexión WiFi del ESP-01 soldado en la
@@ -55,3 +58,5 @@ namespace network {
 } // namespace biblioteca
 } // namespace elemental
 } // namespace com
+
+#endif // WIFI_ENABLED

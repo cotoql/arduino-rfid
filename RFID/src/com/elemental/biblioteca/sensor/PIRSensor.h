@@ -2,91 +2,90 @@
 
 // ============================================================
 //  com::elemental::biblioteca::sensor::PIRSensor
-//  Maneja un sensor de presencia PIR de 3 pines (HC-SR501).
+//  Sensor de presencia PIR HC-SR501 de 3 pines.
 //
 //  Conexión física:
-//    Pin izquierdo  → VCC (5V)
-//    Pin central    → señal OUT → pin definido en config.h
-//    Pin derecho    → GND
+//    Pin izquierdo → VCC (5V)
+//    Pin central   → señal OUT → PIR_PIN (config.h)
+//    Pin derecho   → GND
 //
-//  Comportamiento:
-//    · OUT en HIGH  → movimiento detectado
-//    · OUT en LOW   → sin movimiento
-//
-//  La clase implementa:
-//    · Debounce por cooldown para evitar disparos repetidos
-//    · Callback opcional al detectar movimiento
-//    · Reporte a Serial y LCD
-//    · Llamada REST al servidor via RestClient
+//  Si WIFI_ENABLED y PIR_REPORT_WIFI están definidos en config.h
+//  el sensor reporta cada detección al servidor REST.
+//  De lo contrario solo actúa localmente (Serial + LCD + callback).
 // ============================================================
 
 #include <Arduino.h>
 #include "../../principal/config.h"
 #include "../utils/SerialUtils.h"
 #include "../display/LCDDisplay.h"
-#include "../network/RestClient.h"
+
+#ifdef PIR_REPORT_WIFI
+  #include "../network/RestClient.h"
+#endif
 
 namespace com {
 namespace elemental {
 namespace biblioteca {
 namespace sensor {
 
-  // Tipo de función callback: void onMovimiento()
   typedef void (*MotionCallback)();
 
   class PIRSensor {
   public:
-    // ── Constructor ──────────────────────────────────────────
-    // pin        : pin digital donde está conectado OUT del PIR
-    // lcd        : referencia a la pantalla para mostrar estado
-    // rest       : referencia al cliente REST para reportar
+
+    // ── Constructor SIN WiFi ─────────────────────────────────
+    // Usar cuando WIFI_ENABLED no está definido, o cuando
+    // PIR_REPORT_WIFI no está activo.
+    PIRSensor(
+      byte pin,
+      com::elemental::biblioteca::display::LCDDisplay &lcd
+    );
+
+    #ifdef PIR_REPORT_WIFI
+    // ── Constructor CON WiFi ─────────────────────────────────
+    // Disponible solo cuando ambos flags están activos.
     PIRSensor(
       byte pin,
       com::elemental::biblioteca::display::LCDDisplay &lcd,
       com::elemental::biblioteca::network::RestClient &rest
     );
+    #endif
 
     // ── Inicialización ───────────────────────────────────────
-    // Configura el pin como INPUT y espera el tiempo de
-    // calibración del HC-SR501 (~30 segundos recomendado,
-    // pero puede reducirse con el potenciómetro del módulo).
+    // waitCalibration=true espera 30s de calibración del HC-SR501
     void begin(bool waitCalibration = false);
 
     // ── Ciclo principal ──────────────────────────────────────
-    // Llamar desde loop(). Detecta movimiento, aplica cooldown,
-    // reporta a Serial/LCD y llama al servidor REST.
+    // Llamar desde loop()
     void update();
 
     // ── Callback opcional ────────────────────────────────────
-    // Registra una función que se ejecuta al detectar movimiento.
-    // Ejemplo: sensor.onMotion(abrirPuerta);
+    // Se ejecuta al detectar movimiento
     void onMotion(MotionCallback callback);
 
     // ── Estado ───────────────────────────────────────────────
-    // Retorna true si hay movimiento activo en este momento
     bool isMotionActive() const;
-
-    // Retorna el timestamp (millis) de la última detección
     unsigned long lastDetectionTime() const;
 
   private:
-    byte          _pin;
-    bool          _lastState;
-    unsigned long _lastDetectionMs;
+    byte           _pin;
+    bool           _lastState;
+    unsigned long  _lastDetectionMs;
     MotionCallback _callback;
 
     com::elemental::biblioteca::display::LCDDisplay &_lcd;
-    com::elemental::biblioteca::network::RestClient &_rest;
 
-    // Envía POST al servidor con timestamp de detección
-    void reportToServer();
+    #ifdef PIR_REPORT_WIFI
+      com::elemental::biblioteca::network::RestClient *_rest;
+    #endif
 
-    // Muestra estado en LCD y Serial
+    bool cooldownExpired() const;
     void showDetected();
     void showClear();
 
-    // Verifica si ya pasó el tiempo de cooldown
-    bool cooldownExpired() const;
+    #ifdef PIR_REPORT_WIFI
+      void reportToServer();
+    #endif
   };
 
 } // namespace sensor

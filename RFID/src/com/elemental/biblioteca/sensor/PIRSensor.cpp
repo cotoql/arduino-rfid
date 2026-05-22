@@ -12,7 +12,23 @@ namespace sensor {
   using namespace com::elemental::principal;
   namespace serialib = com::elemental::biblioteca::utils;
 
-  // ── Constructor ──────────────────────────────────────────────
+  // ── Constructor SIN WiFi ──────────────────────────────────────
+  PIRSensor::PIRSensor(
+    byte pin,
+    com::elemental::biblioteca::display::LCDDisplay &lcd
+  )
+    : _pin(pin),
+      _lastState(false),
+      _lastDetectionMs(0),
+      _callback(nullptr),
+      _lcd(lcd)
+    #ifdef PIR_REPORT_WIFI
+      , _rest(nullptr)
+    #endif
+  {}
+
+  #ifdef PIR_REPORT_WIFI
+  // ── Constructor CON WiFi ──────────────────────────────────────
   PIRSensor::PIRSensor(
     byte pin,
     com::elemental::biblioteca::display::LCDDisplay &lcd,
@@ -23,21 +39,26 @@ namespace sensor {
       _lastDetectionMs(0),
       _callback(nullptr),
       _lcd(lcd),
-      _rest(rest)
+      _rest(&rest)
   {}
+  #endif
 
   // ── begin() ──────────────────────────────────────────────────
   void PIRSensor::begin(bool waitCalibration) {
     pinMode(_pin, INPUT);
 
-    Serial.print(F("[PIR] Sensor inicializado en pin "));
+    Serial.print(F("[PIR] Sensor en pin "));
     Serial.println(_pin);
 
-    if (waitCalibration) {
-      // El HC-SR501 necesita ~30 s para calibrarse al encender
-      Serial.println(F("[PIR] Calibrando sensor (30s)..."));
-      _lcd.printLine(2, F(" Calibrando PIR...  "));
+    #ifdef PIR_REPORT_WIFI
+      serialib::printOK(F("PIR con reporte WiFi activo"));
+    #else
+      serialib::printOK(F("PIR en modo local (sin WiFi)"));
+    #endif
 
+    if (waitCalibration) {
+      Serial.println(F("[PIR] Calibrando (30s)..."));
+      _lcd.printLine(2, F(" Calibrando PIR...  "));
       for (byte i = 30; i > 0; i--) {
         Serial.print(F("[PIR] "));
         Serial.print(i);
@@ -54,22 +75,19 @@ namespace sensor {
   void PIRSensor::update() {
     bool currentState = (digitalRead(_pin) == HIGH);
 
-    // Flanco de subida: paso de LOW a HIGH → nueva detección
     if (currentState && !_lastState) {
       if (cooldownExpired()) {
         _lastDetectionMs = millis();
-
         showDetected();
-        reportToServer();
 
-        // Ejecutar callback si fue registrado
-        if (_callback != nullptr) {
-          _callback();
-        }
+        #ifdef PIR_REPORT_WIFI
+          if (_rest != nullptr) reportToServer();
+        #endif
+
+        if (_callback != nullptr) _callback();
       }
     }
 
-    // Flanco de bajada: paso de HIGH a LOW → movimiento terminó
     if (!currentState && _lastState) {
       showClear();
     }
@@ -96,44 +114,39 @@ namespace sensor {
   //  MÉTODOS PRIVADOS
   // ════════════════════════════════════════════════════════════
 
-  // ── cooldownExpired() ────────────────────────────────────────
   bool PIRSensor::cooldownExpired() const {
     return (millis() - _lastDetectionMs) >= PIR_COOLDOWN_MS;
   }
 
-  // ── showDetected() ───────────────────────────────────────────
   void PIRSensor::showDetected() {
     serialib::printWarn(F("MOVIMIENTO DETECTADO"));
     _lcd.printLine(2, F(" >> Movimiento! <<  "));
     _lcd.printLine(3, F("                    "));
   }
 
-  // ── showClear() ──────────────────────────────────────────────
   void PIRSensor::showClear() {
     Serial.println(F("[PIR] Sin movimiento"));
     _lcd.printLine(2, F("  Sin movimiento    "));
   }
 
-  // ── reportToServer() ─────────────────────────────────────────
+  #ifdef PIR_REPORT_WIFI
   void PIRSensor::reportToServer() {
     Serial.println(F("[PIR] Reportando al servidor..."));
 
-    // Body JSON: {"evento": "presencia", "timestamp": 12345678}
     String body = "{\"evento\":\"presencia\",\"timestamp\":";
     body += String(millis());
     body += "}";
 
     com::elemental::biblioteca::network::JsonResponse resp =
-      _rest.post(PIR_ENDPOINT, body);
+      _rest->post(PIR_ENDPOINT, body);
 
     if (resp.ok) {
-      serialib::printOK(F("Presencia registrada en servidor"));
+      serialib::printOK(F("Presencia registrada"));
     } else {
       serialib::printError(F("Error al registrar presencia"));
-      Serial.print(F("[PIR] HTTP code: "));
-      Serial.println(resp.httpCode);
     }
   }
+  #endif
 
 } // namespace sensor
 } // namespace biblioteca
