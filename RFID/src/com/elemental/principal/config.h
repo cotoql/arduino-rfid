@@ -10,9 +10,9 @@
 // ── FLAGS de funcionalidades opcionales ──────────────────────
 // Comenta una línea para deshabilitar esa funcionalidad.
 // El compilador excluirá todo el código relacionado.
-//#define RFID_ENABLED      // Lector RFID MFRC522 activo
-//#define WIFI_ENABLED      // WiFi y llamadas REST activas
-// #define PIR_REPORT_WIFI  // Reportar PIR al servidor (requiere WIFI_ENABLED)
+#define RFID_ENABLED      // Lector RFID MFRC522 activo
+#define WIFI_ENABLED      // WiFi y llamadas REST activas
+#define PIR_REPORT_WIFI  // Reportar PIR al servidor (requiere WIFI_ENABLED)
 
 // ── Validaciones de dependencias entre flags ──────────────────
 #if defined(PIR_REPORT_WIFI) && !defined(WIFI_ENABLED)
@@ -55,8 +55,8 @@ namespace principal {
 
   // ── WiFi (solo si WIFI_ENABLED está definido) ─────────────
   #ifdef WIFI_ENABLED
-    const char WIFI_SSID[]     = "TuRedWiFi";   // ← cambiar
-    const char WIFI_PASSWORD[] = "TuPassword";  // ← cambiar
+    const char WIFI_SSID[]     = "DUO";   // ← cambiar
+    const char WIFI_PASSWORD[] = "Entrar123";  // ← cambiar
 
     const char SERVER_HOST[]   = "rfid-k9d1.onrender.com";
     constexpr uint16_t     SERVER_PORT     = 80;
