@@ -38,8 +38,8 @@ namespace principal {
   constexpr unsigned int DELAY_INIT_MS       = 50;
 
   // ── WiFi ─────────────────────────────────────────────────
-  const char WIFI_SSID[]     = "TuRedWiFi";       // ← cambiar
-  const char WIFI_PASSWORD[] = "TuPassword";      // ← cambiar
+  const char WIFI_SSID[]     = "DUO";       // ← cambiar
+  const char WIFI_PASSWORD[] = "Entrar123";      // ← cambiar
 
   // ── Servidor REST ─────────────────────────────────────────
   const char SERVER_HOST[] = "rfid-k9d1.onrender.com";
