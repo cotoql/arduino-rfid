@@ -38,8 +38,8 @@ namespace principal {
   constexpr unsigned int DELAY_INIT_MS       = 50;
 
   // ── WiFi ─────────────────────────────────────────────────
-  const char WIFI_SSID[]     = "DUO";       // ← cambiar
-  const char WIFI_PASSWORD[] = "Entrar123";      // ← cambiar
+  const char WIFI_SSID[]     = "TuRedWiFi";       // ← cambiar
+  const char WIFI_PASSWORD[] = "TuPassword";      // ← cambiar
 
   // ── Servidor REST ─────────────────────────────────────────
   const char SERVER_HOST[] = "rfid-k9d1.onrender.com";
@@ -49,3 +49,14 @@ namespace principal {
 } // namespace principal
 } // namespace elemental
 } // namespace com
+
+// ── PIR Sensor ───────────────────────────────────────────────
+// Pin central del HC-SR501 (señal OUT)
+// VCC → 5V, GND → GND, OUT → pin definido abajo
+constexpr byte PIR_PIN = 2;  // ← cambiar si usas otro pin
+
+// Tiempo mínimo entre detecciones para evitar disparos repetidos
+constexpr unsigned int PIR_COOLDOWN_MS = 5000;  // 5 segundos
+
+// Endpoint REST para registrar detección de presencia
+const char PIR_ENDPOINT[] = "/presencia";

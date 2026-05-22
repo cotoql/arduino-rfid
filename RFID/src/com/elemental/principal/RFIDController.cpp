@@ -12,13 +12,16 @@ namespace principal {
   namespace serialib   = com::elemental::biblioteca::utils;
   namespace displaylib = com::elemental::biblioteca::display;
   namespace netlib     = com::elemental::biblioteca::network;
+  namespace sensorlib  = com::elemental::biblioteca::sensor;
 
   // ── Constructor ────────────────────────────────────────────
   RFIDController::RFIDController(byte ssPin, byte rstPin)
     : _rfid(ssPin, rstPin),
       _lcd(LCD_I2C_ADDRESS, LCD_COLS, LCD_ROWS),
       _wifi(Serial3),
-      _rest(_wifi) {}
+      _rest(_wifi),
+      _pir(PIR_PIN, _lcd, _rest)
+  {}
 
   // ── begin() ────────────────────────────────────────────────
   bool RFIDController::begin() {
@@ -53,11 +56,13 @@ namespace principal {
     if (!_wifi.begin()) {
       serialib::printError(F("Sin conexion WiFi"));
       _lcd.printLine(1, F("  ERROR: Sin WiFi   "));
-      // No detenemos — el sistema sigue funcionando sin red
     } else {
       serialib::printOK(F("WiFi conectado"));
       _lcd.printLine(1, F("  WiFi OK           "));
     }
+
+    // ── PIR ──────────────────────────────────────────────────
+    _pir.begin();  // pasar true para esperar calibración de 30s
 
     delay(1000);
     _lcd.showReady();
@@ -66,6 +71,10 @@ namespace principal {
 
   // ── update() ───────────────────────────────────────────────
   void RFIDController::update() {
+    // Verificar PIR en cada ciclo del loop
+    _pir.update();
+
+    // Verificar tarjeta RFID
     if (!_rfid.PICC_IsNewCardPresent()) return;
     if (!_rfid.PICC_ReadCardSerial())   return;
 
@@ -85,7 +94,6 @@ namespace principal {
   }
 
   // ── processCard() ──────────────────────────────────────────
-  // Llama a GET /registrar?tag=UID y decide acceso según JSON
   void RFIDController::processCard(const String &uid) {
     Serial.println(F("[REST] Consultando servidor..."));
     _lcd.printLine(2, F("  Consultando...    "));
@@ -94,7 +102,6 @@ namespace principal {
     netlib::JsonResponse resp = _rest.get(path);
 
     if (!resp.ok) {
-      // Sin respuesta del servidor → verificar local
       Serial.println(F("[REST] Sin respuesta, verificando local"));
       if (rfidlib::isAuthorized(&_rfid.uid)) {
         grantAccess();
@@ -104,15 +111,8 @@ namespace principal {
       return;
     }
 
-    // Parsear campo "acceso" del JSON
-    // Espera: {"acceso": true, "nombre": "Juan"} o {"acceso": false}
     String acceso = resp.getValue("acceso");
     String nombre = resp.getValue("nombre");
-
-    Serial.print(F("[REST] acceso="));
-    Serial.print(acceso);
-    Serial.print(F(" nombre="));
-    Serial.println(nombre);
 
     if (acceso == "true" || acceso == "1") {
       grantAccess();
