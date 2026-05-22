@@ -10,8 +10,8 @@
 // ── FLAGS de funcionalidades opcionales ──────────────────────
 // Comenta una línea para deshabilitar esa funcionalidad.
 // El compilador excluirá todo el código relacionado.
-#define RFID_ENABLED      // Lector RFID MFRC522 activo
-#define WIFI_ENABLED      // WiFi y llamadas REST activas
+//#define RFID_ENABLED      // Lector RFID MFRC522 activo
+//#define WIFI_ENABLED      // WiFi y llamadas REST activas
 // #define PIR_REPORT_WIFI  // Reportar PIR al servidor (requiere WIFI_ENABLED)
 
 // ── Validaciones de dependencias entre flags ──────────────────
