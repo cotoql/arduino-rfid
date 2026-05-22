@@ -1,10 +1,7 @@
-        #pragma once
+#pragma once
 
 // ============================================================
 //  com::elemental::principal::RFIDController
-//  Clase principal del sistema de control de acceso RFID.
-//  Orquesta la inicialización, lectura y verificación
-//  delegando utilidades a com::elemental::biblioteca::*
 // ============================================================
 
 #include <Arduino.h>
@@ -13,6 +10,9 @@
 #include "config.h"
 #include "../biblioteca/rfid/RFIDUtils.h"
 #include "../biblioteca/utils/SerialUtils.h"
+#include "../biblioteca/display/LCDDisplay.h"
+#include "../biblioteca/network/WiFiManager.h"
+#include "../biblioteca/network/RestClient.h"
 
 namespace com {
 namespace elemental {
@@ -20,18 +20,24 @@ namespace principal {
 
   class RFIDController {
   public:
-    // Recibe los pines SS y RST para construir el objeto MFRC522
     RFIDController(byte ssPin, byte rstPin);
 
-    // Inicializa SPI, módulo y verifica comunicación.
-    // Retorna true si el módulo respondió correctamente.
+    // Inicializa MFRC522, LCD y WiFi
     bool begin();
 
-    // Llamar desde loop(): detecta tarjeta, verifica y actúa.
+    // Llamar desde loop()
     void update();
 
   private:
-    MFRC522 _rfid;
+    MFRC522  _rfid;
+    com::elemental::biblioteca::display::LCDDisplay  _lcd;
+    com::elemental::biblioteca::network::WiFiManager _wifi;
+    com::elemental::biblioteca::network::RestClient  _rest;
+
+    String uidToString(MFRC522::Uid *uid);
+
+    // Llama al servidor REST y actúa según la respuesta
+    void processCard(const String &uid);
 
     void grantAccess();
     void denyAccess();
