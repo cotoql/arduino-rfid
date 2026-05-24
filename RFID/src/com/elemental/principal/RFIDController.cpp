@@ -118,13 +118,14 @@ namespace principal {
   void RFIDController::processCard(const String &uid) {
     #ifdef WIFI_ENABLED
       Serial.println(F("[REST] Consultando servidor..."));
-      _lcd.printLine(2, F("  Consultando...    "));
+      
 
       String path = "/registrar?tag=" + uid;
       com::elemental::biblioteca::network::JsonResponse resp =
         _rest.get(path);
 
       if (!resp.ok) {
+        _lcd.printLine(1, F("Consultando localmente ..."));
         Serial.println(F("[REST] Sin respuesta, verificando local"));
         rfidlib::isAuthorized(&_rfid.uid) ? grantAccess() : denyAccess();
         return;

@@ -41,6 +41,10 @@ namespace network {
     sendAT("AT+CWQAP");
     delay(500);
 
+    // CAMBIO: flushESP() extra para descartar el "OK" del CWQAP
+    // que podría contaminar la verificación de CWJAP en reconnect()
+    flushESP();
+
     return reconnect();
   }
 
@@ -55,13 +59,24 @@ namespace network {
     cmd += WIFI_PASSWORD;
     cmd += "\"";
 
-    String resp = sendAT(cmd, 15000);  // hasta 15 s para conectar
+    // CAMBIO: esperamos explícitamente "WIFI CONNECTED" o "FAIL"
+    // en lugar de "OK" genérico que podía venir de comandos anteriores
+    String resp = sendAT(cmd, 20000, "WIFI CONNECTED");
 
-    if (resp.indexOf("WIFI CONNECTED") != -1 ||
-        resp.indexOf("OK") != -1) {
+    if (resp.indexOf("WIFI CONNECTED") != -1) {
+      // Esperar a que el DHCP asigne IP (llega como "WIFI GOT IP")
+      waitFor("GOT IP", 5000);
       Serial.println(F("[WiFi] Conectado!"));
       Serial.print(F("[WiFi] IP: "));
       Serial.println(getIP());
+      return true;
+    }
+
+    // CAMBIO: detectar "ALREADY CONNECTED" — ocurre cuando isConnected()
+    // dio falso negativo pero el ESP sí estaba conectado, y entonces
+    // reconnect() lanza AT+CWJAP sobre una conexión ya activa.
+    if (resp.indexOf("ALREADY CONNECTED") != -1) {
+      Serial.println(F("[WiFi] Ya estaba conectado"));
       return true;
     }
 
@@ -71,7 +86,10 @@ namespace network {
 
   // ── isConnected() ────────────────────────────────────────────
   bool WiFiManager::isConnected() {
-    String resp = sendAT("AT+CWJAP?");
+    // CAMBIO: 5000 ms en lugar de 2000 ms. El ESP puede tardar más
+    // de 2 s en responder AT+CWJAP? si está gestionando el WiFi
+    // internamente, causando falsos negativos con el timeout corto.
+    String resp = sendAT("AT+CWJAP?", 5000);
     return (resp.indexOf("No AP") == -1 && resp.indexOf("+CWJAP:") != -1);
   }
 
@@ -87,7 +105,11 @@ namespace network {
   }
 
   // ── sendAT() ─────────────────────────────────────────────────
-  String WiFiManager::sendAT(const String &cmd, unsigned int timeoutMs) {
+  // CAMBIO: nuevo parámetro waitFor para capturar terminadores
+  // distintos de OK/ERROR/FAIL (principalmente ">" de AT+CIPSEND)
+  String WiFiManager::sendAT(const String &cmd,
+                              unsigned int  timeoutMs,
+                              const String &waitForStr) {
     flushESP();
     _esp.println(cmd);
 
@@ -99,7 +121,14 @@ namespace network {
         char c = _esp.read();
         response += c;
       }
-      // Terminar si ya hay respuesta completa
+
+      // CAMBIO: terminador personalizado tiene prioridad
+      if (waitForStr.length() > 0 &&
+          response.indexOf(waitForStr) != -1) {
+        break;
+      }
+
+      // Terminadores estándar AT
       if (response.indexOf("OK")    != -1 ||
           response.indexOf("ERROR") != -1 ||
           response.indexOf("FAIL")  != -1) {

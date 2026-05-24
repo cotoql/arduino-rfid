@@ -64,18 +64,23 @@ namespace network {
     Serial.print(F("[HTTP] GET "));
     Serial.println(path);
 
-    // Reconectar WiFi si se perdió
-    if (!_wifi.isConnected()) {
-      Serial.println(F("[HTTP] WiFi caido, reconectando..."));
-      if (!_wifi.reconnect()) {
-        result.body = "{\"error\":\"wifi_disconnected\"}";
+    // CAMBIO: intentar TCP directamente sin verificar WiFi antes.
+    // AT+CWJAP? es lento y propenso a falsos negativos (buffer vacío
+    // si el ESP está ocupado). Solo verificamos WiFi si el TCP falla.
+    if (!openConnection()) {
+      Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
+      if (!_wifi.isConnected()) {
+        Serial.println(F("[HTTP] WiFi caido, reconectando..."));
+        if (!_wifi.reconnect()) {
+          result.body = "{\"error\":\"wifi_disconnected\"}";
+          return result;
+        }
+      }
+      // Un reintento tras reconectar
+      if (!openConnection()) {
+        result.body = "{\"error\":\"tcp_connect_failed\"}";
         return result;
       }
-    }
-
-    if (!openConnection()) {
-      result.body = "{\"error\":\"tcp_connect_failed\"}";
-      return result;
     }
 
     // Construir request HTTP/1.1
@@ -108,17 +113,20 @@ namespace network {
     Serial.print(F("[HTTP] POST "));
     Serial.println(path);
 
-    if (!_wifi.isConnected()) {
-      Serial.println(F("[HTTP] WiFi caido, reconectando..."));
-      if (!_wifi.reconnect()) {
-        result.body = "{\"error\":\"wifi_disconnected\"}";
+    // CAMBIO: mismo patrón TCP-first que get()
+    if (!openConnection()) {
+      Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
+      if (!_wifi.isConnected()) {
+        Serial.println(F("[HTTP] WiFi caido, reconectando..."));
+        if (!_wifi.reconnect()) {
+          result.body = "{\"error\":\"wifi_disconnected\"}";
+          return result;
+        }
+      }
+      if (!openConnection()) {
+        result.body = "{\"error\":\"tcp_connect_failed\"}";
         return result;
       }
-    }
-
-    if (!openConnection()) {
-      result.body = "{\"error\":\"tcp_connect_failed\"}";
-      return result;
     }
 
     // Construir request HTTP/1.1
@@ -155,6 +163,12 @@ namespace network {
 
   // ── openConnection() ─────────────────────────────────────────
   bool RestClient::openConnection() {
+    // CAMBIO: cerrar conexión anterior antes de abrir una nueva.
+    // Si quedó una sesión TCP colgada (ej: timeout previo), el ESP
+    // responde "ALREADY CONNECTED" y falla el CIPSTART.
+    _wifi.sendAT("AT+CIPCLOSE", 1000);
+    delay(200);
+
     String cmd = "AT+CIPSTART=\"TCP\",\"";
     cmd += _cfg::SERVER_HOST;
     cmd += "\",";
@@ -183,14 +197,45 @@ namespace network {
     String sendCmd = "AT+CIPSEND=";
     sendCmd += String(httpRequest.length());
 
-    String resp = _wifi.sendAT(sendCmd, 3000);
+    // CAMBIO PRINCIPAL: waitFor=">" para capturar el prompt del ESP.
+    // Antes, sendAT() salía al ver "OK"/"ERROR"/"FAIL" y nunca
+    // llegaba a leer el ">" → siempre caía en "ESP no listo".
+    String resp = _wifi.sendAT(sendCmd, 5000, ">");
     if (resp.indexOf(">") == -1) {
       Serial.println(F("[TCP] ESP no listo para recibir datos"));
+      // CAMBIO: cerrar la conexión colgada para no bloquear el próximo intento
+      _wifi.sendAT("AT+CIPCLOSE", 2000);
       return "";
     }
 
-    // Enviar el HTTP request real
-    return _wifi.sendAT(httpRequest, _cfg::HTTP_TIMEOUT_MS);
+    // CAMBIO: enviar el payload HTTP con print() directo al serial,
+    // NO con sendAT(). Razón: después del ">" el ESP espera bytes
+    // crudos; sendAT() añade "\r\n" extra que corrompería el request
+    // y podría causar que el servidor rechace la petición.
+    _wifi.flushESP();
+    _wifi.getSerial().print(httpRequest);
+
+    // Leer la respuesta HTTP hasta que el ESP cierre la conexión
+    // o llegue el separador de headers, o se agote el timeout
+    String response = "";
+    unsigned long start = millis();
+    while (millis() - start < (unsigned long)_cfg::HTTP_TIMEOUT_MS) {
+      while (_wifi.getSerial().available()) {
+        response += (char)_wifi.getSerial().read();
+      }
+      // El ESP indica fin de sesión TCP con "CLOSED"
+      if (response.indexOf("CLOSED")     != -1 ||
+          response.indexOf("SEND OK")    != -1 ) {
+        // Dar 200 ms extra para que lleguen los últimos bytes
+        delay(200);
+        while (_wifi.getSerial().available()) {
+          response += (char)_wifi.getSerial().read();
+        }
+        break;
+      }
+    }
+
+    return response;
   }
 
   // ── parseHttpCode() ──────────────────────────────────────────

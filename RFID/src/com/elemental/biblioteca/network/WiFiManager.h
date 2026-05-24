@@ -41,17 +41,29 @@ namespace network {
     // Retorna la IP asignada como String (vacío si no hay conexión)
     String getIP();
 
-    // Envía un comando AT y retorna la respuesta completa
-    String sendAT(const String &cmd, unsigned int timeoutMs = 2000);
+    // Envía un comando AT y retorna la respuesta completa.
+    // waitFor: si se especifica, termina en cuanto aparece esa cadena
+    //          además de "OK" / "ERROR" / "FAIL".
+    // CAMBIO: parámetro waitFor agregado para capturar ">" de AT+CIPSEND
+    String sendAT(const String &cmd,
+                  unsigned int  timeoutMs = 2000,
+                  const String &waitFor   = "");
+
+    // Acceso directo al serial para envío de datos crudos post-">"
+    // CAMBIO: expuesto como público para que RestClient pueda escribir
+    //         el payload HTTP directamente sin pasar por sendAT()
+    HardwareSerial& getSerial() { return _esp; }
+
+    // Limpia el buffer de Serial3
+    // CAMBIO: movido a public para que RestClient pueda limpiar antes
+    //         de leer la respuesta HTTP cruda
+    void flushESP();
 
   private:
     HardwareSerial &_esp;
 
     // Espera hasta encontrar una cadena en la respuesta o timeout
     bool waitFor(const String &target, unsigned int timeoutMs);
-
-    // Limpia el buffer de Serial3
-    void flushESP();
   };
 
 } // namespace network
