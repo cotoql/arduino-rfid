@@ -131,21 +131,27 @@ namespace sensor {
 
   #ifdef PIR_REPORT_WIFI
   void PIRSensor::reportToServer() {
-    Serial.println(F("[PIR] Reportando al servidor..."));
+  Serial.println(F("[PIR] Reportando al servidor..."));
 
-    String body = "{\"evento\":\"presencia\",\"timestamp\":";
-    body += String(millis());
-    body += "}";
+  // id_tag null para PIR — solo detección de movimiento
+  String body = "{";
+  body += "\"id_sensor\":"   + String(PIR_SENSOR_ID)    + ",";
+  body += "\"id_tag\":null,";
+  body += "\"tipo_evento\":\"PIR\",";
+  body += "\"resultado\":\"SOLO_MOVIMIENTO\",";
+  body += "\"observacion\":\"Movimiento detectado Arduino\"";
+  body += "}";
 
-    com::elemental::biblioteca::network::JsonResponse resp =
-      _rest->post(PIR_ENDPOINT, body);
+  com::elemental::biblioteca::network::JsonResponse resp =
+    _rest->post("/api/accesos", body);
 
-    if (resp.ok) {
-      serialib::printOK(F("Presencia registrada"));
-    } else {
-      serialib::printError(F("Error al registrar presencia"));
-    }
+  if (resp.ok) {
+    serialib::printOK(F("Presencia registrada"));
+  } else {
+    serialib::printError(F("Error al registrar presencia"));
+    Serial.println(resp.body);
   }
+}
   #endif
 
 } // namespace sensor

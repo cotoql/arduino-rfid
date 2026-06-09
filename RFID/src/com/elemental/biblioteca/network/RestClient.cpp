@@ -108,54 +108,61 @@ namespace network {
 
   // ── post() ───────────────────────────────────────────────────
   JsonResponse RestClient::post(const String &path, const String &jsonBody) {
-    JsonResponse result = { false, 0, "" };
+  JsonResponse result = { false, 0, "" };
 
-    Serial.print(F("[HTTP] POST "));
-    Serial.println(path);
+  Serial.print(F("[HTTP] POST "));
+  Serial.println(path);
 
-    // CAMBIO: mismo patrón TCP-first que get()
-    if (!openConnection()) {
-      Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
-      if (!_wifi.isConnected()) {
-        Serial.println(F("[HTTP] WiFi caido, reconectando..."));
-        if (!_wifi.reconnect()) {
-          result.body = "{\"error\":\"wifi_disconnected\"}";
-          return result;
-        }
-      }
-      if (!openConnection()) {
-        result.body = "{\"error\":\"tcp_connect_failed\"}";
+  if (!openConnection()) {
+    Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
+    if (!_wifi.isConnected()) {
+      Serial.println(F("[HTTP] WiFi caido, reconectando..."));
+      if (!_wifi.reconnect()) {
+        result.body = "{\"error\":\"wifi_disconnected\"}";
         return result;
       }
     }
-
-    // Construir request HTTP/1.1
-    String request = "POST " + path + " HTTP/1.1\r\n";
-    request += "Host: ";
-    request += _cfg::SERVER_HOST;
-    request += "\r\n";
-    request += "Content-Type: application/json\r\n";
-    request += "Accept: application/json\r\n";
-    request += "Content-Length: ";
-    request += String(jsonBody.length());
-    request += "\r\n";
-    request += "Connection: close\r\n\r\n";
-    request += jsonBody;
-
-    String response = sendRequest(request);
-    closeConnection();
-
-    result.httpCode = parseHttpCode(response);
-    result.body     = parseBody(response);
-    result.ok       = (result.httpCode == 200 || result.httpCode == 201);
-
-    Serial.print(F("[HTTP] Code: "));
-    Serial.println(result.httpCode);
-    Serial.print(F("[HTTP] Body: "));
-    Serial.println(result.body);
-
-    return result;
+    if (!openConnection()) {
+      result.body = "{\"error\":\"tcp_connect_failed\"}";
+      return result;
+    }
   }
+
+  // ── HMAC ────────────────────────────────────────────────────
+  unsigned long ts  = millis() / 1000;  // reemplazar con NTP a futuro
+  String apiKey     = String(_cfg::API_KEY);
+  String hmacData   = String(ts) + path + jsonBody;
+  String signature  = _wifi.hmacSha256(apiKey, hmacData);
+  // ────────────────────────────────────────────────────────────
+
+  String request = "POST " + path + " HTTP/1.1\r\n";
+  request += "Host: ";
+  request += _cfg::SERVER_HOST;
+  request += "\r\n";
+  request += "Content-Type: application/json\r\n";
+  request += "Accept: application/json\r\n";
+  request += "X-Timestamp: " + String(ts) + "\r\n";
+  request += "X-Signature: " + signature  + "\r\n";
+  request += "Content-Length: ";
+  request += String(jsonBody.length());
+  request += "\r\n";
+  request += "Connection: close\r\n\r\n";
+  request += jsonBody;
+
+  String response = sendRequest(request);
+  closeConnection();
+
+  result.httpCode = parseHttpCode(response);
+  result.body     = parseBody(response);
+  result.ok       = (result.httpCode == 200 || result.httpCode == 201);
+
+  Serial.print(F("[HTTP] Code: "));
+  Serial.println(result.httpCode);
+  Serial.print(F("[HTTP] Body: "));
+  Serial.println(result.body);
+
+  return result;
+}
 
   // ════════════════════════════════════════════════════════════
   //  MÉTODOS PRIVADOS

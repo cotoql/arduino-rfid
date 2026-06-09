@@ -40,12 +40,12 @@ namespace principal {
 
     // ── RFID (opcional) ──────────────────────────────────────
     #ifdef RFID_ENABLED
-      pinMode(MEGA_SS_PIN, OUTPUT);
-      pinMode(SS_PIN,      OUTPUT);
-      digitalWrite(SS_PIN, HIGH);
-      pinMode(RST_PIN, OUTPUT);
-      digitalWrite(RST_PIN, HIGH);
-      delay(DELAY_INIT_MS);
+      pinMode      (MEGA_SS_PIN,  OUTPUT);
+      pinMode      (SS_PIN,       OUTPUT);
+      digitalWrite (SS_PIN,       HIGH);
+      pinMode      (RST_PIN,      OUTPUT);
+      digitalWrite (RST_PIN,      HIGH);
+      delay        (DELAY_INIT_MS);
 
       SPI.begin();
       SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "wifiConfig.h"
 
 // ============================================================
 //  com::elemental::principal::config
@@ -23,6 +24,19 @@
 namespace com {
 namespace elemental {
 namespace principal {
+
+  #ifdef WIFI_ENABLED
+ 
+  constexpr const char*  SERVER_HOST     = SERVER_HOST_STR;
+  constexpr uint16_t     SERVER_PORT     = SERVER_PORT_NUM;
+  constexpr unsigned int HTTP_TIMEOUT_MS = HTTP_TIMEOUT_MS_NUM;
+  constexpr const char*  API_KEY         = API_KEY_STR;
+
+  
+  #endif
+  
+   // ── ID del sensor PIR registrado en la BD ─────────────────
+   constexpr int PIR_SENSOR_ID = 3;  // ajusta según tu tabla sensor
 
   // ── Serial ───────────────────────────────────────────────
   constexpr long SERIAL_BAUD     = 9600;
@@ -53,15 +67,7 @@ namespace principal {
     };
   #endif
 
-  // ── WiFi (solo si WIFI_ENABLED está definido) ─────────────
-  #ifdef WIFI_ENABLED
-    const char WIFI_SSID[]     = "DUO";   // ← cambiar
-    const char WIFI_PASSWORD[] = "Entrar123";  // ← cambiar
 
-    const char SERVER_HOST[]   = "rfid-k9d1.onrender.com";
-    constexpr uint16_t     SERVER_PORT     = 80;
-    constexpr unsigned int HTTP_TIMEOUT_MS = 8000;
-  #endif
 
   // ── PIR Sensor ───────────────────────────────────────────
   constexpr byte         PIR_PIN         = 2;

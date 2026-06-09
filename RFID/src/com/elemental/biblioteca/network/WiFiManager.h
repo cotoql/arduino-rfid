@@ -69,6 +69,13 @@ namespace com
                         const String &path,
                         const String &body,
                         const String &apiKey);
+        
+        
+        String hmacSha256(const String &key, const String &data);
+        String toHex(uint8_t *buf, uint8_t len);
+        String buildHmacData(unsigned long ts,
+                             const String &path,
+                             const String &body); 
 
         private:
           HardwareSerial &_esp;
@@ -77,11 +84,7 @@ namespace com
           bool waitFor(const String &target, unsigned int timeoutMs);
         
 
-        String hmacSha256(const String &key, const String &data);
-        String toHex(uint8_t *buf, uint8_t len);
-        String buildHmacData(unsigned long ts,
-                             const String &path,
-                             const String &body);
+        
         };
 
       } // namespace network
