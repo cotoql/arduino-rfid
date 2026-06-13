@@ -70,6 +70,8 @@ namespace principal {
 
 
   // ── PIR Sensor ───────────────────────────────────────────
+  constexpr byte         NUM_PIR_SENSORS = 3; // ajustar si se agregan más sensores PIR
+  const byte             SENSOR_PINS [3]        = {2, 3, 4}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
   constexpr byte         PIR_PIN         = 2;
   constexpr unsigned int PIR_COOLDOWN_MS = 5000;
 

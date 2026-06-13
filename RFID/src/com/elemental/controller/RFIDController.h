@@ -3,12 +3,12 @@
 // ============================================================
 //  com::elemental::principal::RFIDController
 // ============================================================
-
 #include <Arduino.h>
-#include "config.h"
+#include "../principal/config.h"
 #include "../biblioteca/utils/SerialUtils.h"
 #include "../biblioteca/display/LCDDisplay.h"
 #include "../biblioteca/sensor/PIRSensor.h"
+
 
 #ifdef RFID_ENABLED
   #include <SPI.h>
@@ -50,7 +50,8 @@ namespace principal {
     #endif
 
     com::elemental::biblioteca::sensor::PIRSensor _pir;     // 5° depende de _lcd y opcionalmente _rest
-
+    com::elemental::biblioteca::sensor::PIRSensor* sensores[NUM_PIR_SENSORS];// Sensores PIR adicionales si se necesitan
+ 
     // ── Métodos privados RFID ─────────────────────────────────
     #ifdef RFID_ENABLED
       String uidToString(MFRC522::Uid *uid);

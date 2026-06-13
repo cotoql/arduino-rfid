@@ -14,8 +14,15 @@ namespace principal {
     namespace rfidlib  = com::elemental::biblioteca::rfid;
   #endif
 
-  // ── Constructor ────────────────────────────────────────────
-  RFIDController::RFIDController(byte ssPin, byte rstPin)
+  /**
+   * @brief Constructor para el controlador RFID
+   * @param ssPin Pin SS del MFRC522
+   * @param rstPin Pin RST del MFRC522
+    * Nota: los pines solo se usan si RFID_ENABLED está definido. De lo contrario, el constructor los ignora y el controlador funciona sin RFID.
+   * Ejemplo de uso:
+   *   RFIDController controller(SS_PIN, RST_PIN);  
+   */
+RFIDController::RFIDController(byte ssPin, byte rstPin)
     : _lcd(LCD_I2C_ADDRESS, LCD_COLS, LCD_ROWS)
     #ifdef RFID_ENABLED
       , _rfid(ssPin, rstPin)
@@ -31,14 +38,37 @@ namespace principal {
     #else
       , _pir(PIR_PIN, _lcd)
     #endif
-  {}
+  {
+    for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
+        #ifdef PIR_REPORT_WIFI
+          sensores[i] = new com::elemental::biblioteca::sensor::PIRSensor(SENSOR_PINS[i], _lcd, _rest);
+        #else
+          sensores[i] = new com::elemental::biblioteca::sensor::PIRSensor(SENSOR_PINS[i], _lcd);
+        #endif
+        sensores[i]->begin(true);
+    }
+  }
 
-  // ── begin() ────────────────────────────────────────────────
+  /**
+   * @brief Inicializa el controlador RFID
+   * @return true si la inicialización es exitosa, false en caso contrario
+    *  - Inicializa el LCD  
+    *  - Si RFID_ENABLED: inicializa el MFRC522 y verifica comunicación
+    *  - Si WIFI_ENABLED: inicializa el WiFiManager y conecta al AP
+    *  - Inicializa el sensor PIR
+    *  - Muestra mensajes de estado en el LCD y Serial
+    *  Nota: si ocurre un error crítico (como no detectar el MFRC522), el método retorna false y el programa principal debería detenerse.
+    *  Ejemplo de uso:
+    *    RFIDController controller(SS_PIN, RST_PIN);
+    *    if (!controller.begin()) {
+    *      while (true); // Error crítico: detener ejecución
+    *    }  
+   */
   bool RFIDController::begin() {
     _lcd.begin();
     _lcd.printLine(0, F("  Iniciando...      "));
 
-    // ── RFID (opcional) ──────────────────────────────────────
+    // -- RFID (opcional) ---
     #ifdef RFID_ENABLED
       pinMode      (MEGA_SS_PIN,  OUTPUT);
       pinMode      (SS_PIN,       OUTPUT);
@@ -66,7 +96,7 @@ namespace principal {
       _lcd.printLine(1, F("  Sin RFID          "));
     #endif
 
-    // ── WiFi (opcional) ──────────────────────────────────────
+    // -- WiFi (opcional) ---
     #ifdef WIFI_ENABLED
       _lcd.printLine(1, F("  Conectando WiFi   "));
       if (!_wifi.begin()) {
@@ -81,17 +111,26 @@ namespace principal {
       _lcd.printLine(1, F("  Sin WiFi          "));
     #endif
 
-    // ── PIR ──────────────────────────────────────────────────
-    _pir.begin();
+    // -- PIR (opcional) ---
+    //_pir.begin();
+    for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
+      sensores[i]->begin();
+    }
 
     delay(1000);
     _lcd.showReady();
     return true;
   }
 
-  // ── update() ───────────────────────────────────────────────
+  /**
+   * @brief Actualiza el estado del controlador RFID
+   *  - Lee el sensor PIR
+   *  - Si hay una tarjeta nueva, la procesa
+   *  - Muestra resultados en LCD y Serial
+   *  - Espera un momento antes de volver a estar listo para la siguiente tarjeta 
+   */
   void RFIDController::update() {
-    _pir.update();
+    _pir.update(); // Sensor de movimiento (si está habilitado)
 
     #ifdef RFID_ENABLED
       if (!_rfid.PICC_IsNewCardPresent()) return;
@@ -112,7 +151,7 @@ namespace principal {
     #endif
   }
 
-  // ── Métodos RFID (solo si RFID_ENABLED) ────────────────────
+  //  Métodos RFID (solo si RFID_ENABLED) 
   #ifdef RFID_ENABLED
 
   void RFIDController::processCard(const String &uid) {

@@ -7,7 +7,7 @@
 
 #include <Arduino.h>
 #include "com/elemental/principal/config.h"
-#include "com/elemental/principal/RFIDController.h"
+#include "com/elemental/controller/RFIDController.h"
 
 using namespace com::elemental::principal;
 
@@ -19,7 +19,7 @@ using namespace com::elemental::principal;
   RFIDController controller(0, 0);
 #endif
 
-// ════════════════════════════════════════════════════════════
+
 void setup() {
   Serial.begin(SERIAL_BAUD);
   while (!Serial);
@@ -29,7 +29,7 @@ void setup() {
   }
 }
 
-// ════════════════════════════════════════════════════════════
+
 void loop() {
   controller.update();
 }

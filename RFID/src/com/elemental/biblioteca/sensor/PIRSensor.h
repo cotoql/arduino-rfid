@@ -33,21 +33,38 @@ namespace sensor {
   class PIRSensor {
   public:
 
-    // ── Constructor SIN WiFi ─────────────────────────────────
-    // Usar cuando WIFI_ENABLED no está definido, o cuando
-    // PIR_REPORT_WIFI no está activo.
-    PIRSensor(
-      byte pin,
+  
+    /**
+     * @brief Constructor para el sensor PIR sin reporte WiFi
+     * @param pin Pin del sensor PIR
+     * @param lcd Referencia a la pantalla LCD
+      * Nota: este constructor es el recomendado si no se necesita reportar al servidor cada detección de movimiento.
+     */
+    PIRSensor(byte pin,
       com::elemental::biblioteca::display::LCDDisplay &lcd
     );
 
+
+    /**
+     * @brief Constructor para el sensor PIR con reporte WiFi
+     * @param pin Pin del sensor PIR
+     * @param lcd Referencia a la pantalla LCD
+     * @param rest Referencia al cliente REST para reportar eventos
+     * Nota: este constructor solo se compila si ambos flags WIFI_ENABLED y 
+     *       PIR_REPORT_WIFI están definidos. 
+     *       Si solo se define WIFI_ENABLED, el constructor sin WiFi seguirá estando disponible 
+     *       y el sensor funcionará en modo local sin reportes al servidor.
+     *
+     * Ejemplo de uso:
+     *   #ifdef WIFI_ENABLED
+     *     PIRSensor pir(PIR_PIN, lcd, restClient);
+     *   #else    PIRSensor pir(PIR_PIN, lcd);
+     *   #endif   
+     */
     #ifdef PIR_REPORT_WIFI
-    // ── Constructor CON WiFi ─────────────────────────────────
-    // Disponible solo cuando ambos flags están activos.
-    PIRSensor(
-      byte pin,
-      com::elemental::biblioteca::display::LCDDisplay &lcd,
-      com::elemental::biblioteca::network::RestClient &rest
+    PIRSensor( byte pin,
+               com::elemental::biblioteca::display::LCDDisplay &lcd,
+               com::elemental::biblioteca::network::RestClient &rest
     );
     #endif
 
@@ -73,7 +90,7 @@ namespace sensor {
     unsigned long  _lastDetectionMs;
     MotionCallback _callback;
 
-    com::elemental::biblioteca::display::LCDDisplay &_lcd;
+    com::elemental::biblioteca::display::LCDDisplay *_lcd;
 
     #ifdef PIR_REPORT_WIFI
       com::elemental::biblioteca::network::RestClient *_rest;
