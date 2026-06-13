@@ -49,7 +49,7 @@ namespace principal {
       com::elemental::biblioteca::network::RestClient  _rest; // 4° depende de _wifi
     #endif
 
-    com::elemental::biblioteca::sensor::PIRSensor _pir;     // 5° depende de _lcd y opcionalmente _rest
+    //com::elemental::biblioteca::sensor::PIRSensor _pir;     // 5° depende de _lcd y opcionalmente _rest
     com::elemental::biblioteca::sensor::PIRSensor* sensores[NUM_PIR_SENSORS];// Sensores PIR adicionales si se necesitan
  
     // ── Métodos privados RFID ─────────────────────────────────

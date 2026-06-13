@@ -30,13 +30,6 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
     #ifdef WIFI_ENABLED
       , _wifi(Serial3)
       , _rest(_wifi)
-      #ifdef PIR_REPORT_WIFI
-        , _pir(PIR_PIN, _lcd, _rest)
-      #else
-        , _pir(PIR_PIN, _lcd)
-      #endif
-    #else
-      , _pir(PIR_PIN, _lcd)
     #endif
   {
     for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
@@ -130,8 +123,10 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
    *  - Espera un momento antes de volver a estar listo para la siguiente tarjeta 
    */
   void RFIDController::update() {
-    _pir.update(); // Sensor de movimiento (si está habilitado)
-
+    for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
+        sensores[i]->update();
+    } // Actualiza el sensor PIR (si está habilitado)  
+  
     #ifdef RFID_ENABLED
       if (!_rfid.PICC_IsNewCardPresent()) return;
       if (!_rfid.PICC_ReadCardSerial())   return;
