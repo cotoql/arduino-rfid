@@ -9,6 +9,7 @@
 #include "com/elemental/principal/config.h"
 #include "com/elemental/controller/RFIDController.h"
 
+
 using namespace com::elemental::principal;
 
 // SS_PIN y RST_PIN solo existen si RFID_ENABLED está activo.
@@ -21,15 +22,18 @@ using namespace com::elemental::principal;
 
 
 void setup() {
+  
   Serial.begin(SERIAL_BAUD);
+  Serial.println(F("Inicio del programa"));
   while (!Serial);
-
   if (!controller.begin()) {
+    Serial.println(F("Error crítico: no se pudo iniciar el controlador RFID"));
     while (true);  // Error crítico: detener ejecución
   }
 }
 
 
 void loop() {
+  //Serial.println(F("Ejecutando loop principal"));
   controller.update();
 }

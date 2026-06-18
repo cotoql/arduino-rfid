@@ -138,20 +138,19 @@ namespace com
               response += c;
             }
 
-            // CAMBIO: terminador personalizado tiene prioridad
-            if (waitForStr.length() > 0 &&
-                response.indexOf(waitForStr) != -1)
-            {
-              break;
-            }
-
-            // Terminadores estándar AT
-            if (response.indexOf("OK") != -1 ||
+          // Terminadores estándar AT — solo si no hay waitForStr específico
+          if (waitForStr.length() == 0) {
+            if (response.indexOf("OK")    != -1 ||
                 response.indexOf("ERROR") != -1 ||
-                response.indexOf("FAIL") != -1)
-            {
+                response.indexOf("FAIL")  != -1) {
               break;
             }
+          } else {
+            // Con waitForStr, solo salir cuando aparece el target
+            if (response.indexOf(waitForStr) != -1) {
+              break;
+            }
+          }
           }
 
           Serial.print(F("[AT] >> "));

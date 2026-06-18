@@ -84,11 +84,18 @@ namespace network {
     }
 
     // Construir request HTTP/1.1
+    unsigned long ts = millis() / 1000;
+    String apiKey    = String(_cfg::API_KEY);
+    String hmacData  = String(ts) + path + "";  // body vacío en GET
+    String signature = _wifi.hmacSha256(apiKey, hmacData);
+
     String request = "GET " + path + " HTTP/1.1\r\n";
     request += "Host: ";
     request += _cfg::SERVER_HOST;
     request += "\r\n";
     request += "Accept: application/json\r\n";
+    request += "X-Timestamp: " + String(ts) + "\r\n";
+    request += "X-Signature: " + signature  + "\r\n";
     request += "Connection: close\r\n\r\n";
 
     String response = sendRequest(request);

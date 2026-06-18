@@ -38,7 +38,7 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
         #else
           sensores[i] = new com::elemental::biblioteca::sensor::PIRSensor(SENSOR_PINS[i], _lcd);
         #endif
-        sensores[i]->begin(true);
+        //sensores[i]->begin(true);
     }
   }
 
@@ -150,33 +150,30 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
   #ifdef RFID_ENABLED
 
   void RFIDController::processCard(const String &uid) {
-    #ifdef WIFI_ENABLED
-      Serial.println(F("[REST] Consultando servidor..."));
-      
+   #ifdef WIFI_ENABLED
+    Serial.println(F("[REST] Registrando acceso..."));
 
-      String path = "/registrar?tag=" + uid;
-      com::elemental::biblioteca::network::JsonResponse resp =
-        _rest.get(path);
+    String body = "{\"id_sensor\":" + String(MEGA_SS_PIN) +  // o el ID real del sensor
+                  ",\"id_tag\":\"" + uid + "\"" +
+                  ",\"tipo_evento\":\"RFID\"" +
+                  ",\"resultado\":" + (1==1 ? + "\"PERMITIDO\"" : "false") +
+                  ",\"observacion\":\"" + uid + "\"}";
 
-      if (!resp.ok) {
-        _lcd.printLine(1, F("Consultando localmente ..."));
-        Serial.println(F("[REST] Sin respuesta, verificando local"));
-        rfidlib::isAuthorized(&_rfid.uid) ? grantAccess() : denyAccess();
-        return;
-      }
 
-      String acceso = resp.getValue("acceso");
+    Serial.print(F("[REST] Body: "));
+    Serial.println(body);
+
+    com::elemental::biblioteca::network::JsonResponse resp = _rest.post("/api/accesos", body);
+
+    if (!resp.ok) {
+      Serial.println(F("[REST] No se pudo registrar el acceso"));
+    } else {
+      Serial.println(F("[REST] Acceso registrado OK"));
       String nombre = resp.getValue("nombre");
-
-      if (acceso == "true" || acceso == "1") {
-        grantAccess();
-        if (nombre.length() > 0)
-          _lcd.printLine(3, "  Hola " + nombre + "!      ");
-      } else {
-        denyAccess();
-      }
-
-    #else
+      if (1==1 && nombre.length() > 0)
+        _lcd.printLine(3, "  Hola " + nombre + "!      ");
+    }
+     #else
       Serial.println(F("[RFID] Verificando localmente..."));
       rfidlib::isAuthorized(&_rfid.uid) ? grantAccess() : denyAccess();
     #endif
