@@ -20,8 +20,8 @@ namespace biblioteca {
 namespace rfid {
 
   void printFirmwareVersion(MFRC522 &rfid);
-  void printUID(MFRC522::Uid *uid);
-  bool isAuthorized(MFRC522::Uid *uid);
+  void printUID            (MFRC522::Uid *uid);
+  bool isAuthorized        (MFRC522::Uid *uid);
 
 } // namespace rfid
 } // namespace biblioteca

@@ -15,6 +15,11 @@
 #define WIFI_ENABLED      // WiFi y llamadas REST activas
 #define PIR_REPORT_WIFI  // Reportar PIR al servidor (requiere WIFI_ENABLED)
 
+#if defined(RFID_ENABLED) && defined(WIFI_ENABLED)
+  #warning "RFID_ENABLED y WIFI_ENABLED están activos. Asegúrate de que el programa maneje ambos correctamente."
+  constexpr int RFID_ID = 3;
+#endif
+
 // ── Validaciones de dependencias entre flags ──────────────────
 #if defined(PIR_REPORT_WIFI) && !defined(WIFI_ENABLED)
   #undef PIR_REPORT_WIFI
@@ -71,7 +76,7 @@ namespace principal {
 
   // ── PIR Sensor ───────────────────────────────────────────
   constexpr byte         NUM_PIR_SENSORS = 1; // ajustar si se agregan más sensores PIR
-  const     byte         SENSOR_PINS [3] = {2,3,4}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
+  const     byte         SENSOR_PINS [1] = {2}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
   constexpr byte         PIR_PIN         = 2;
   constexpr unsigned int PIR_COOLDOWN_MS = 5000;
 

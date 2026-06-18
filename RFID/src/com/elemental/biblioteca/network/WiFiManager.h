@@ -76,9 +76,12 @@ namespace com
         String buildHmacData(unsigned long ts,
                              const String &path,
                              const String &body); 
+        // ── Time sync ────────────────────────────────────────────────
+        void syncTime(const String &host, int port);
+        unsigned long unixNow();
 
         private:
-          HardwareSerial &_esp;
+          unsigned long _unixOffset = 0;          HardwareSerial &_esp;
 
           // Espera hasta encontrar una cadena en la respuesta o timeout
           bool waitFor(const String &target, unsigned int timeoutMs);

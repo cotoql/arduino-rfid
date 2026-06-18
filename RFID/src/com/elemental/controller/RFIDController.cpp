@@ -96,6 +96,9 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
         serialib::printError(F("Sin conexion WiFi"));
         _lcd.printLine(1, F("  ERROR: Sin WiFi   "));
       } else {
+        serialib::printOK(F("WiFi sincronizado"));
+        _lcd.printLine(1, F("  WiFi Time OK     "));
+        _wifi.syncTime(SERVER_HOST, SERVER_PORT); 
         serialib::printOK(F("WiFi conectado"));
         _lcd.printLine(1, F("  WiFi OK           "));
       }
@@ -153,11 +156,11 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
    #ifdef WIFI_ENABLED
     Serial.println(F("[REST] Registrando acceso..."));
 
-    String body = "{\"id_sensor\":" + String(MEGA_SS_PIN) +  // o el ID real del sensor
-                  ",\"id_tag\":\"" + uid + "\"" +
-                  ",\"tipo_evento\":\"RFID\"" +
-                  ",\"resultado\":" + (1==1 ? + "\"PERMITIDO\"" : "false") +
-                  ",\"observacion\":\"" + uid + "\"}";
+    String body = String("{\"id_sensor\":") + String(RFID_ID)
+          + String(",\"id_tag\":8")
+          + String(",\"tipo_evento\":\"RFID\"")
+          + String(",\"resultado\":\"") + String(1==1 ? "PERMITIDO" : "DENEGADO") + String("\"")
+          + String(",\"observacion\":\"") + uid + String(" desde RFID Arduino\"}");
 
 
     Serial.print(F("[REST] Body: "));
