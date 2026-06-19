@@ -152,15 +152,36 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
   //  Métodos RFID (solo si RFID_ENABLED) 
   #ifdef RFID_ENABLED
 
+
+  /**
+   * @brief Procesa una tarjeta RFID leída
+   * @param uid UID de la tarjeta 
+    *  - Si WIFI_ENABLED: envía un POST a /api/accesos con la información del evento (id_sensor, id_tag, tipo_evento, resultado, observacion)
+    *  - Si no hay WiFi, verifica localmente si la tarjeta está autorizada y muestra mensaje de acceso concedido/denegado
+    *  Ejemplo de uso:
+    *   void processCard(const String &uid) {
+    *     #ifdef WIFI_ENABLED
+    *       // Construir JSON y enviar POST al servidor
+    *     #else     
+    *       // Verificar localmente y mostrar resultado
+    *     #endif
+    *   }
+    *  Nota: este método se llama cada vez que se detecta una tarjeta nueva. 
+    *        Si el servidor responde con un nombre asociado a la tarjeta, se muestra un mensaje de bienvenida en el LCD. 
+    *        Si no, solo se muestra el resultado del acceso. Si ocurre un error al comunicarse
+   */
   void RFIDController::processCard(const String &uid) {
    #ifdef WIFI_ENABLED
+
+   //1. Verificar la tarjeta valida
+   //2. Si es valida permitir el acceso
+   //3. Si es invalida denegar el acceso
+   //4. Reportar el acceso al servidor
     Serial.println(F("[REST] Registrando acceso..."));
 
-    String body = String("{\"id_sensor\":") + String(RFID_ID)
-          + String(",\"id_tag\":8")
-          + String(",\"tipo_evento\":\"RFID\"")
-          + String(",\"resultado\":\"") + String(1==1 ? "PERMITIDO" : "DENEGADO") + String("\"")
-          + String(",\"observacion\":\"") + uid + String(" desde RFID Arduino\"}");
+    String body = String("{\"uid\":") + "\"" + uid + "\""
+                + String(",\"id_sensor\":") + String(RFID_ID)
+                + String(",\"tipo_evento\":\"RFID\"}");
 
 
     Serial.print(F("[REST] Body: "));
@@ -172,9 +193,13 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
       Serial.println(F("[REST] No se pudo registrar el acceso"));
     } else {
       Serial.println(F("[REST] Acceso registrado OK"));
-      String nombre = resp.getValue("nombre");
-      if (1==1 && nombre.length() > 0)
-        _lcd.printLine(3, "  Hola " + nombre + "!      ");
+      String mensaje = resp.getValue("mensaje");
+      bool permitido = resp.getValue("permitido");
+      if (permitido && mensaje.length() > 0) {
+         Serial.print(F("[REST] "));
+         Serial.println(mensaje);
+         _lcd.printLine(3, mensaje);
+      }
     }
      #else
       Serial.println(F("[RFID] Verificando localmente..."));

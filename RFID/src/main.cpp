@@ -21,6 +21,19 @@ using namespace com::elemental::principal;
 #endif
 
 
+/**
+   * @brief Configura el entorno de ejecución 
+  *  - Inicializa Serial
+  *  - Inicializa el controlador RFID (LCD, MFRC522, WiFiManager, RestClient, PIR)
+  *  - Muestra mensajes de estado en el LCD y Serial
+  *  - Si ocurre un error crítico, detiene la ejecución
+  *  Ejemplo de uso:
+  *    void setup() {
+  *      if (!controller.begin()) {       
+  *        while (true); // Error crítico: detener ejecución
+  *      }
+  *    }  
+   */
 void setup() {
   
   Serial.begin(SERIAL_BAUD);
@@ -32,7 +45,9 @@ void setup() {
   }
 }
 
-
+/**
+ * @brief Ejecuta el bucle principal
+ */
 void loop() {
   //Serial.println(F("Ejecutando loop principal"));
   controller.update();

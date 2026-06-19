@@ -84,7 +84,8 @@ namespace network {
     }
 
     // Construir request HTTP/1.1
-    unsigned long ts = millis() / 1000;
+    // unsigned long ts = millis() / 1000; 
+    unsigned long ts = _wifi.unixNow();  // reemplazar con NTP a futuro
     String apiKey    = String(_cfg::API_KEY);
     String hmacData  = String(ts) + path + "";  // body vacío en GET
     String signature = _wifi.hmacSha256(apiKey, hmacData);
@@ -136,7 +137,7 @@ namespace network {
   }
 
   // ── HMAC ────────────────────────────────────────────────────
-  unsigned long ts  = millis() / 1000;  // reemplazar con NTP a futuro
+  unsigned long ts  = _wifi.unixNow();  // reemplazar con NTP a futuro
   String apiKey     = String(_cfg::API_KEY);
   String hmacData   = String(ts) + path + jsonBody;
   String signature  = _wifi.hmacSha256(apiKey, hmacData);
