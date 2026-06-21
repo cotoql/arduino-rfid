@@ -70,6 +70,9 @@ namespace principal {
       { 0xE4, 0x6A, 0x13, 0x07 },
       { 0xAA, 0xBB, 0xCC, 0xDD }
     };
+
+    constexpr byte ACCESS_GRANTED_LED_PIN = 33;
+    constexpr byte ACCESS_DENIED_LED_PIN   = 32;
   #endif
 
 

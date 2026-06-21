@@ -114,34 +114,52 @@ namespace network {
     return result;
   }
 
-  // ── post() ───────────────────────────────────────────────────
   JsonResponse RestClient::post(const String &path, const String &jsonBody) {
+  unsigned long t0 = millis();
   JsonResponse result = { false, 0, "" };
 
   Serial.print(F("[HTTP] POST "));
   Serial.println(path);
 
   if (!openConnection()) {
+    Serial.print(F("[T] openConnection (1er intento) FALLÓ en: "));
+    Serial.println(millis() - t0);
+
     Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
     if (!_wifi.isConnected()) {
+      unsigned long tReconnect = millis();
       Serial.println(F("[HTTP] WiFi caido, reconectando..."));
       if (!_wifi.reconnect()) {
+        Serial.print(F("[T] reconnect FALLÓ en: "));
+        Serial.println(millis() - tReconnect);
         result.body = "{\"error\":\"wifi_disconnected\"}";
         return result;
       }
+      Serial.print(F("[T] reconnect OK en: "));
+      Serial.println(millis() - tReconnect);
     }
+
+    unsigned long tSegundoIntento = millis();
     if (!openConnection()) {
+      Serial.print(F("[T] openConnection (2do intento) FALLÓ en: "));
+      Serial.println(millis() - tSegundoIntento);
       result.body = "{\"error\":\"tcp_connect_failed\"}";
       return result;
     }
+    Serial.print(F("[T] openConnection (2do intento) OK en: "));
+    Serial.println(millis() - tSegundoIntento);
   }
+  Serial.print(F("[T] openConnection total: "));
+  Serial.println(millis() - t0);
 
   // ── HMAC ────────────────────────────────────────────────────
-  unsigned long ts  = _wifi.unixNow();  // reemplazar con NTP a futuro
+  unsigned long tHmac = millis();
+  unsigned long ts  = _wifi.unixNow();
   String apiKey     = String(_cfg::API_KEY);
   String hmacData   = String(ts) + path + jsonBody;
   String signature  = _wifi.hmacSha256(apiKey, hmacData);
-  // ────────────────────────────────────────────────────────────
+  Serial.print(F("[T] HMAC: "));
+  Serial.println(millis() - tHmac);
 
   String request = "POST " + path + " HTTP/1.1\r\n";
   request += "Host: ";
@@ -157,12 +175,22 @@ namespace network {
   request += "Connection: close\r\n\r\n";
   request += jsonBody;
 
+  unsigned long tSend = millis();
   String response = sendRequest(request);
+  Serial.print(F("[T] sendRequest: "));
+  Serial.println(millis() - tSend);
+
+  unsigned long tClose = millis();
   closeConnection();
+  Serial.print(F("[T] closeConnection: "));
+  Serial.println(millis() - tClose);
 
   result.httpCode = parseHttpCode(response);
   result.body     = parseBody(response);
   result.ok       = (result.httpCode == 200 || result.httpCode == 201);
+
+  Serial.print(F("[T] TOTAL post(): "));
+  Serial.println(millis() - t0);
 
   Serial.print(F("[HTTP] Code: "));
   Serial.println(result.httpCode);
@@ -239,8 +267,7 @@ namespace network {
         response += (char)_wifi.getSerial().read();
       }
       // El ESP indica fin de sesión TCP con "CLOSED"
-      if (response.indexOf("CLOSED")     != -1 ||
-          response.indexOf("SEND OK")    != -1 ) {
+      if (response.indexOf("CLOSED")     != -1 ) {  // fallback fin de headers
         // Dar 200 ms extra para que lleguen los últimos bytes
         delay(200);
         while (_wifi.getSerial().available()) {

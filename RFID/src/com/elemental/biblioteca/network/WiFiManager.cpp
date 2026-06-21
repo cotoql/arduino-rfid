@@ -217,25 +217,28 @@ namespace com
         }
 
         // ── httpPost() ───────────────────────────────────────────────
+        // ── httpPost() ───────────────────────────────────────────────
         bool WiFiManager::httpPost(const String &host,
-                                   int port,
-                                   const String &path,
-                                   const String &body,
-                                   const String &apiKey)
+                                  int port,
+                                  const String &path,
+                                  const String &body,
+                                  const String &apiKey)
         {
+          unsigned long t0 = millis();
 
-          // 1. Timestamp — millis()/1000 es relativo, no Unix real.
-          //    Suficiente por ahora; reemplazar con NTP más adelante.
-          //unsigned long ts = millis() / 1000;
+          // 1. Timestamp
           unsigned long ts = unixNow();
 
           // 2. Firma HMAC
           String data = buildHmacData(ts, path, body);
           String signature = hmacSha256(apiKey, data);
+          Serial.print(F("[T] HMAC: ")); Serial.println(millis() - t0);
 
           // 3. Abrir conexión TCP
+          unsigned long t1 = millis();
           String openCmd = "AT+CIPSTART=\"TCP\",\"" + host + "\"," + String(port);
           String resp = sendAT(openCmd, 10000, "CONNECT");
+          Serial.print(F("[T] CIPSTART: ")); Serial.println(millis() - t1);
 
           if (resp.indexOf("CONNECT") == -1 &&
               resp.indexOf("ALREADY CONNECT") == -1)
@@ -257,8 +260,10 @@ namespace com
           request += body;
 
           // 5. Enviar con AT+CIPSEND
+          unsigned long t2 = millis();
           String sendCmd = "AT+CIPSEND=" + String(request.length());
           String prompt = sendAT(sendCmd, 3000, ">");
+          Serial.print(F("[T] CIPSEND prompt: ")); Serial.println(millis() - t2);
 
           if (prompt.indexOf(">") == -1)
           {
@@ -267,9 +272,12 @@ namespace com
             return false;
           }
 
+          unsigned long t3 = millis();
           _esp.print(request);
+          Serial.print(F("[T] envío request: ")); Serial.println(millis() - t3);
 
           // 6. Esperar respuesta HTTP
+          unsigned long t4 = millis();
           String httpResp = "";
           unsigned long start = millis();
           while (millis() - start < 8000)
@@ -281,6 +289,8 @@ namespace com
             if (httpResp.indexOf("CLOSED") != -1)
               break;
           }
+          Serial.print(F("[T] espera respuesta: ")); Serial.println(millis() - t4);
+          Serial.print(F("[T] TOTAL httpPost: ")); Serial.println(millis() - t0);
 
           Serial.print(F("[HTTP] Respuesta: "));
           Serial.println(httpResp);

@@ -161,13 +161,13 @@ namespace sensor {
 
   void PIRSensor::showDetected() {
     serialib::printWarn(F("MOVIMIENTO DETECTADO"));
-    _lcd->printLine(2, F(" >> Movimiento! <<  "));
-    _lcd->printLine(3, F("                    "));
+    //_lcd->printLine(3, F(" >> Movimiento! <<  "));
+    //_lcd->printLine(2, F("                    "));
   }
 
   void PIRSensor::showClear() {
     Serial.println(F("[PIR] Sin movimiento"));
-    _lcd->printLine(2, F("  Sin movimiento    "));
+    //_lcd->printLine(3, F("  Sin movimiento    "));
   }
 
   /**
