@@ -66,13 +66,13 @@ bool RFIDController::begin() {
 
 // -- RFID (opcional) ---
 #ifdef RFID_ENABLED
-  pinMode(MEGA_SS_PIN, OUTPUT);
-  pinMode(SS_PIN, OUTPUT);
-  digitalWrite(SS_PIN, HIGH);
-  pinMode(RST_PIN, OUTPUT);
-  digitalWrite(RST_PIN, HIGH);
-  pinMode(ACCESS_GRANTED_LED_PIN, OUTPUT);
-  pinMode(ACCESS_DENIED_LED_PIN, OUTPUT);
+  pinMode     (MEGA_SS_PIN,            OUTPUT);
+  pinMode     (SS_PIN,                 OUTPUT);
+  digitalWrite(SS_PIN,                 HIGH);
+  pinMode     (RST_PIN,                OUTPUT);
+  digitalWrite(RST_PIN,                HIGH);
+  pinMode     (GRANT_PIN, OUTPUT);
+  pinMode     (DENIED_PIN,OUTPUT);
 
   delay(DELAY_INIT_MS);
 
@@ -225,15 +225,15 @@ void RFIDController::processCard(const String &uid) {
 void RFIDController::grantAccess() {
   serialib::printOK(F("ACCESO OK"));
   _lcd.showGranted();
-  digitalWrite(ACCESS_GRANTED_LED_PIN, HIGH);
-  digitalWrite(ACCESS_DENIED_LED_PIN, LOW);
+  digitalWrite(GRANT_PIN,  HIGH);
+  digitalWrite(DENIED_PIN, LOW);
 }
 
 void RFIDController::denyAccess() {
   serialib::printError(F("DENEGADO"));
   _lcd.showDenied();
-  digitalWrite(ACCESS_DENIED_LED_PIN, HIGH);
-  digitalWrite(ACCESS_GRANTED_LED_PIN, LOW);
+  digitalWrite(DENIED_PIN, HIGH);
+  digitalWrite(GRANT_PIN,  LOW);
 }
 
 String RFIDController::uidToString(MFRC522::Uid *uid) {

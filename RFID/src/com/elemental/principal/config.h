@@ -71,8 +71,8 @@ namespace principal {
       { 0xAA, 0xBB, 0xCC, 0xDD }
     };
 
-    constexpr byte ACCESS_GRANTED_LED_PIN = 33;
-    constexpr byte ACCESS_DENIED_LED_PIN   = 32;
+    constexpr byte GRANT_PIN  = 32;
+    constexpr byte DENIED_PIN = 33;
   #endif
 
 
