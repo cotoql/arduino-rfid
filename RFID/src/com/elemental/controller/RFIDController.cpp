@@ -66,13 +66,13 @@ bool RFIDController::begin() {
 
 // -- RFID (opcional) ---
 #ifdef RFID_ENABLED
-  pinMode     (MEGA_SS_PIN,            OUTPUT);
-  pinMode     (SS_PIN,                 OUTPUT);
-  digitalWrite(SS_PIN,                 HIGH);
-  pinMode     (RST_PIN,                OUTPUT);
-  digitalWrite(RST_PIN,                HIGH);
-  pinMode     (GRANT_PIN, OUTPUT);
-  pinMode     (DENIED_PIN,OUTPUT);
+  pinMode     (MEGA_SS_PIN, OUTPUT);
+  pinMode     (SS_PIN,      OUTPUT);
+  digitalWrite(SS_PIN,      HIGH);
+  pinMode     (RST_PIN,     OUTPUT);
+  digitalWrite(RST_PIN,     HIGH);
+  pinMode     (GRANT_PIN,   OUTPUT);
+  pinMode     (DENIED_PIN,  OUTPUT);
 
   delay(DELAY_INIT_MS);
 
@@ -116,7 +116,7 @@ bool RFIDController::begin() {
   // -- PIR (opcional) ---
   //_pir.begin();
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
-    sensores[i]->begin();
+    //sensores[i]->begin();
   }
 
   delay(1000);
@@ -133,7 +133,7 @@ bool RFIDController::begin() {
  */
 void RFIDController::update() {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
-    sensores[i]->update();
+    //sensores[i]->update();
   } // Actualiza el sensor PIR (si está habilitado)
 
 #ifdef RFID_ENABLED

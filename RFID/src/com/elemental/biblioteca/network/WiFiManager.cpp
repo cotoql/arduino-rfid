@@ -286,8 +286,11 @@ namespace com
             {
               httpResp += (char)_esp.read();
             }
-            if (httpResp.indexOf("CLOSED") != -1)
-              break;
+            if (httpResp.indexOf("CLOSED") == -1) {
+              Serial.println(F("[HTTP] WARNING: no llegó CLOSED, forzando cierre"));
+            }
+          sendAT("AT+CIPCLOSE");
+          flushESP();
           }
           Serial.print(F("[T] espera respuesta: ")); Serial.println(millis() - t4);
           Serial.print(F("[T] TOTAL httpPost: ")); Serial.println(millis() - t0);
@@ -299,44 +302,57 @@ namespace com
           return httpResp.indexOf("200 OK") != -1;
         }
 
-      // ── syncTime() ───────────────────────────────────────────────
-      void WiFiManager::syncTime(const String &host, int port)
-      {
-        String openCmd = "AT+CIPSTART=\"TCP\",\"" + host + "\"," + String(port);
-        String resp = sendAT(openCmd, 10000, "CONNECT");
-        if (resp.indexOf("CONNECT") == -1) {
-          Serial.println(F("[NTP] ERROR: no se pudo conectar"));
-          return;
-        }
+void WiFiManager::syncTime(const String &host, int port)
+{
+  String openCmd = "AT+CIPSTART=\"TCP\",\"" + host + "\"," + String(port);
+  String resp = sendAT(openCmd, 10000, "CONNECT");
+  if (resp.indexOf("CONNECT") == -1) {
+    Serial.println(F("[NTP] ERROR: no se pudo conectar"));
+    return;
+  }
 
-        String request = "GET /api/time HTTP/1.1\r\n";
-        request += "Host: " + host + "\r\n";
-        request += "Connection: close\r\n\r\n";
+  String request = "GET /time HTTP/1.1\r\n";
+  request += "Host: " + host + "\r\n";
+  request += "Connection: close\r\n\r\n";
 
-        String sendCmd = "AT+CIPSEND=" + String(request.length());
-        String prompt = sendAT(sendCmd, 3000, ">");
-        if (prompt.indexOf(">") == -1) { sendAT("AT+CIPCLOSE"); return; }
+  String sendCmd = "AT+CIPSEND=" + String(request.length());
+  String prompt = sendAT(sendCmd, 3000, ">");
+  if (prompt.indexOf(">") == -1) {
+    sendAT("AT+CIPCLOSE");
+    return;
+  }
 
-        _esp.print(request);
+  _esp.print(request);
+  Serial.print(F("[NTP] request: "));
+  Serial.println(request);
 
-        String httpResp = "";
-        unsigned long start = millis();
-        while (millis() - start < 5000) {
-          while (_esp.available()) httpResp += (char)_esp.read();
-          if (httpResp.indexOf("CLOSED") != -1) break;
-        }
+  // Solo LEER en este loop, nada de comandos AT acá dentro
+  String httpResp = "";
+  unsigned long start = millis();
+  while (millis() - start < 5000) {
+    while (_esp.available()) httpResp += (char)_esp.read();
+    if (httpResp.indexOf("CLOSED") != -1) break;
+  }
 
-        // Parsear {"t":1750000000}
-        int idx = httpResp.indexOf("\"t\":");
-        if (idx != -1) {
-          unsigned long serverTs = httpResp.substring(idx + 4).toInt();
-          _unixOffset = serverTs - (millis() / 1000);
-          Serial.print(F("[NTP] Sincronizado. Unix offset: "));
-          Serial.println(_unixOffset);
-        } else {
-          Serial.println(F("[NTP] ERROR: no se pudo parsear timestamp"));
-        }
-      }
+  if (httpResp.indexOf("CLOSED") == -1) {
+    Serial.println(F("[NTP] WARNING: no llegó CLOSED"));
+  }
+
+  // Cerrar UNA sola vez, después de terminar de leer
+  sendAT("AT+CIPCLOSE", 2000);
+  flushESP();
+
+  // Parsear {"t":1750000000}
+  int idx = httpResp.indexOf("\"t\":");
+  if (idx != -1) {
+    unsigned long serverTs = httpResp.substring(idx + 4).toInt();
+    _unixOffset = serverTs - (millis() / 1000);
+    Serial.print(F("[NTP] Sincronizado. Unix offset: "));
+    Serial.println(_unixOffset);
+  } else {
+    Serial.println(F("[NTP] ERROR: no se pudo parsear timestamp"));
+  }
+}
 
       // ── unixNow() ────────────────────────────────────────────────
       unsigned long WiFiManager::unixNow()
