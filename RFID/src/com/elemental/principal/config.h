@@ -70,16 +70,19 @@ namespace principal {
       { 0xE4, 0x6A, 0x13, 0x07 },
       { 0xAA, 0xBB, 0xCC, 0xDD }
     };
-
+  // Pines de salida para indicar acceso concedido/denegado
     constexpr byte GRANT_PIN  = 32;
     constexpr byte DENIED_PIN = 33;
+  // Comutadores conectados a las actuadores
+    constexpr byte CONMUTE_PINS [6] = {34, 35, 36, 37, 38, 39}; // Pines de salida para conmutadores
+
   #endif
 
 
 
-  // ── PIR Sensor ───────────────────────────────────────────
+  // -- PIR Sensor ------------------------------
   constexpr byte         NUM_PIR_SENSORS = 1; // ajustar si se agregan más sensores PIR
-  const     byte         SENSOR_PINS [1] = {2}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
+  constexpr byte         SENSOR_PINS [1] = {2}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
   constexpr byte         PIR_PIN         = 2;
   constexpr unsigned int PIR_COOLDOWN_MS = 5000;
 

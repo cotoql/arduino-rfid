@@ -133,7 +133,7 @@ bool RFIDController::begin() {
  */
 void RFIDController::update() {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
-    //sensores[i]->update();
+    sensores[i]->update();
   } // Actualiza el sensor PIR (si está habilitado)
 
 #ifdef RFID_ENABLED

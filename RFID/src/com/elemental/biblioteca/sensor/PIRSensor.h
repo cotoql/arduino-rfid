@@ -23,10 +23,12 @@
   #include "../network/RestClient.h"
 #endif
 
-namespace com {
-namespace elemental {
+namespace com        {
+namespace elemental  {
 namespace biblioteca {
-namespace sensor {
+namespace sensor     {
+// ----- INI -----------------------------------------------------------------
+
 
   typedef void (*MotionCallback)();
 
@@ -105,6 +107,7 @@ namespace sensor {
     #endif
   };
 
+  // ----- END -----------------------------------------------------------------
 } // namespace sensor
 } // namespace biblioteca
 } // namespace elemental

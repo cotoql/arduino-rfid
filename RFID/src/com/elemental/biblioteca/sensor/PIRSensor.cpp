@@ -105,7 +105,7 @@ namespace sensor {
    */ 
   void PIRSensor::update() {
     bool currentState = (digitalRead(_pin) == HIGH);
-    Serial.println(currentState ? "PIR=HIGH" : "PIR=LOW");  // TEMPORAL
+    //Serial.println(currentState ? "PIR=HIGH" : "PIR=LOW");  // TEMPORAL
 
     if (currentState && !_lastState) {
       if (cooldownExpired()) {
