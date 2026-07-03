@@ -66,14 +66,13 @@ bool RFIDController::begin() {
 
 // -- RFID (opcional) ---
 #ifdef RFID_ENABLED
-  pinMode     (MEGA_SS_PIN, OUTPUT);
-  pinMode     (SS_PIN,      OUTPUT);
-  digitalWrite(SS_PIN,      HIGH);
-  pinMode     (RST_PIN,     OUTPUT);
-  digitalWrite(RST_PIN,     HIGH);
+  pinMode     (MEGA_SS_PIN, OUTPUT); // 53
+  pinMode     (SS_PIN,      OUTPUT); // 9
+  pinMode     (RST_PIN,     OUTPUT); // 5
   pinMode     (GRANT_PIN,   OUTPUT);
   pinMode     (DENIED_PIN,  OUTPUT);
-
+  digitalWrite(SS_PIN,      HIGH);
+  digitalWrite(RST_PIN,     HIGH);
   delay(DELAY_INIT_MS);
 
   SPI.begin();
@@ -90,6 +89,7 @@ bool RFIDController::begin() {
   _rfid.PCD_Init();
   rfidlib::printFirmwareVersion(_rfid);
   serialib::printOK(F("MFRC522 listo"));
+  _rfid.PCD_Init();
 #else
   Serial.println(F("[RFID] Deshabilitado por config"));
   _lcd.printLine(1, F("  Sin RFID          "));
