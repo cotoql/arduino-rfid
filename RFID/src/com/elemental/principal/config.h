@@ -58,8 +58,8 @@ namespace principal {
 
   // ── RFID (solo si RFID_ENABLED está definido) ─────────────
   #ifdef RFID_ENABLED
-    constexpr byte SS_PIN      = 9;
-    constexpr byte RST_PIN     = 5;
+    constexpr byte SS_PIN      = 40;
+    constexpr byte RST_PIN     = 41;
     constexpr byte MEGA_SS_PIN = 53;
 
     constexpr byte UID_LENGTH           = 4;
