@@ -82,8 +82,8 @@ namespace principal {
 
   // -- PIR Sensor ------------------------------
   constexpr byte         NUM_PIR_SENSORS = 1; // ajustar si se agregan más sensores PIR
-  constexpr byte         SENSOR_PINS [1] = {2}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
-  constexpr byte         PIR_PIN         = 2;
+  constexpr byte         SENSOR_PINS [1] = {48}; // pin del primer sensor PIR; los siguientes usarán PIR_PIN+1, PIR_PIN+2, etc.
+  constexpr byte         PIR_PIN         = 48;
   constexpr unsigned int PIR_COOLDOWN_MS = 5000;
 
   #ifdef PIR_REPORT_WIFI
