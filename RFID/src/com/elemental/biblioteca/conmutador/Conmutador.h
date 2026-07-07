@@ -27,6 +27,9 @@ namespace conmutador {
     // Llamar desde loop()
     void update();
 
+    void setSignal(int pin);
+    void resetSignal(int pin);
+
   private:
     com::elemental::biblioteca::display::LCDDisplay *_lcd;
     bool           _lastState;
@@ -36,9 +39,7 @@ namespace conmutador {
     bool cooldownExpired() const;
     void showDetected();
     void showClear();
-    void setSignal(int pin);
-    void resetSignal(int pin);
-
+    
   };
 
 } // namespace conmutador

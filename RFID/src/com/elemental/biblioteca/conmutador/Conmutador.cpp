@@ -42,6 +42,10 @@ namespace conmutador {
   bool Conmutador::cooldownExpired() const {
     return (millis() - _lastDetectionMs) >= CONMUTE_COOLDOWN_MS;
   }
+
+  void Conmutador::showClear() {
+    //_lcd->clear();   // o el método que uses en tu clase LCDDisplay para limpiar
+}
 // ------------- END -------------------  
 }   // namespace conmutador
 } // namespace biblioteca
