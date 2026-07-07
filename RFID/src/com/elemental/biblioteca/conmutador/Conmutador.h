@@ -13,6 +13,7 @@ namespace elemental {
 namespace biblioteca {
 namespace conmutador {
 
+
   typedef void (*MotionCallback)();
 
   class Conmutador {
@@ -27,17 +28,16 @@ namespace conmutador {
     void update();
 
   private:
-    byte           _pin;
+    com::elemental::biblioteca::display::LCDDisplay *_lcd;
     bool           _lastState;
     unsigned long  _lastDetectionMs;
-    MotionCallback _callback;
-
-    com::elemental::biblioteca::display::LCDDisplay *_lcd;
 
 
     bool cooldownExpired() const;
     void showDetected();
     void showClear();
+    void setSignal(int pin);
+    void resetSignal(int pin);
 
   };
 

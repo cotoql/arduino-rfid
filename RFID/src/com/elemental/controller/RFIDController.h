@@ -21,6 +21,8 @@
   #include "../biblioteca/network/RestClient.h"
 #endif
 
+#include "../biblioteca/conmutador/Conmutador.h"
+
 namespace com {
 namespace elemental {
 namespace principal {
@@ -38,10 +40,10 @@ namespace principal {
     // independientemente del orden en el constructor.
     // No cambiar sin ajustar la lista de inicialización.
 
-    com::elemental::biblioteca::display::LCDDisplay _lcd;   // 1° sin dependencias
+    com::elemental::biblioteca::display::LCDDisplay _lcd;     // 1° sin dependencias
 
     #ifdef RFID_ENABLED
-      MFRC522 _rfid;                                        // 2° depende de SPI
+      MFRC522 _rfid;                                          // 2° depende de SPI
     #endif
 
     #ifdef WIFI_ENABLED
@@ -49,8 +51,10 @@ namespace principal {
       com::elemental::biblioteca::network::RestClient  _rest; // 4° depende de _wifi
     #endif
 
-    //com::elemental::biblioteca::sensor::PIRSensor _pir;     // 5° depende de _lcd y opcionalmente _rest
+  
     com::elemental::biblioteca::sensor::PIRSensor* sensores[NUM_PIR_SENSORS];// Sensores PIR adicionales si se necesitan
+
+    com::elemental::biblioteca::conmutador::Conmutador _conmutador; // 6° depende de _lcd
  
     // ── Métodos privados RFID ─────────────────────────────────
     #ifdef RFID_ENABLED

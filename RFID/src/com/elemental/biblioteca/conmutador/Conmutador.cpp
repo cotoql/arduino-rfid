@@ -11,34 +11,37 @@ namespace conmutador {
   namespace serialib = com::elemental::biblioteca::utils;
 
   Conmutador::Conmutador(com::elemental::biblioteca::display::LCDDisplay &lcd)
-    : _pin(0), // Pin no utilizado, ya que se manejarán múltiples pines
+    : _lcd(&lcd),
       _lastState(false),
-      _lastDetectionMs(0),
-      _callback(nullptr),
-      _lcd(&lcd)
+      _lastDetectionMs(0)
   {}
 
   void Conmutador::begin() {
-    for (byte i = 0; i < sizeof(CONMUTE_PINS); i++) {
-      pinMode(CONMUTE_PINS[i], INPUT);
+    for (byte i = 0; i < NUM_CONMUTE_PINS; i++) {
+      pinMode(CONMUTE_PINS[i], OUTPUT);
     }
   }
 
   void Conmutador::update() {
-    for (byte i = 0; i < sizeof(CONMUTE_PINS); i++) {
-      bool currentState = digitalRead(CONMUTE_PINS[i]);
-      if (currentState != _lastState) {
-        if (currentState) {
-          showDetected();
-          if (_callback) _callback();
-        } else {
-          showClear();
-        }
-        _lastDetectionMs = millis();
-        _lastState = currentState;
+    if (cooldownExpired()) {
+      showClear();
+      for (byte i = 0; i < NUM_CONMUTE_PINS; i++) {
+        resetSignal(CONMUTE_PINS[i]);
       }
-    }
+    } 
+  }
+  
+  void Conmutador::setSignal(int pin) {
+    digitalWrite(pin, HIGH);
+  }
+
+  void Conmutador::resetSignal(int pin) {
+    digitalWrite(pin, LOW);
   } 
+
+  bool Conmutador::cooldownExpired() const {
+    return (millis() - _lastDetectionMs) >= CONMUTE_COOLDOWN_MS;
+  }
 // ------------- END -------------------  
 }   // namespace conmutador
 } // namespace biblioteca

@@ -75,7 +75,8 @@ namespace principal {
     constexpr byte DENIED_PIN = 33;
   // Comutadores conectados a las actuadores
     constexpr byte CONMUTE_PINS [6] = {34, 35, 36, 37, 38, 39}; // Pines de salida para conmutadores
-
+    constexpr byte NUM_CONMUTE_PINS = sizeof(CONMUTE_PINS) / sizeof(CONMUTE_PINS[0]);
+    constexpr unsigned int CONMUTE_COOLDOWN_MS = 5000;
   #endif
 
 

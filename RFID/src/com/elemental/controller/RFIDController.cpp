@@ -32,6 +32,7 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
       ,
       _wifi(Serial3), _rest(_wifi)
 #endif
+, _conmutador(_lcd)
 {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
 #ifdef PIR_REPORT_WIFI
@@ -41,7 +42,6 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
     sensores[i] =
         new com::elemental::biblioteca::sensor::PIRSensor(SENSOR_PINS[i], _lcd);
 #endif
-    // sensores[i]->begin(true);
   }
 }
 
@@ -116,8 +116,11 @@ bool RFIDController::begin() {
   // -- PIR (opcional) ---
   //_pir.begin();
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
-    //sensores[i]->begin();
+    sensores[i]->begin();
   }
+
+  // Conmutador (pines de salida para actuadores)
+  _conmutador.begin();
 
   delay(1000);
   _lcd.showReady();
@@ -135,6 +138,9 @@ void RFIDController::update() {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
     sensores[i]->update();
   } // Actualiza el sensor PIR (si está habilitado)
+
+  // Apaga las señales de los conmutadores si ha pasado el tiempo de cooldown
+  _conmutador.update();
 
 #ifdef RFID_ENABLED
   if (!_rfid.PICC_IsNewCardPresent())
@@ -225,6 +231,7 @@ void RFIDController::processCard(const String &uid) {
 void RFIDController::grantAccess() {
   serialib::printOK(F("ACCESO OK"));
   _lcd.showGranted();
+  _conmutador.setSignal(CONMUTE_PINS[0]);
   digitalWrite(GRANT_PIN,  HIGH);
   digitalWrite(DENIED_PIN, LOW);
 }
@@ -232,6 +239,9 @@ void RFIDController::grantAccess() {
 void RFIDController::denyAccess() {
   serialib::printError(F("DENEGADO"));
   _lcd.showDenied();
+  _conmutador.setSignal(CONMUTE_PINS[0]);
+  _conmutador.setSignal(CONMUTE_PINS[1]);
+  _conmutador.setSignal(CONMUTE_PINS[2]);
   digitalWrite(DENIED_PIN, HIGH);
   digitalWrite(GRANT_PIN,  LOW);
 }
