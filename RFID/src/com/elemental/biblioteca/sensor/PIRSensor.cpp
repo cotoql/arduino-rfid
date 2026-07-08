@@ -32,6 +32,7 @@ namespace sensor {
     #ifdef PIR_REPORT_WIFI
       , _rest(nullptr)
     #endif
+    , _conmutador(nullptr)
   {}
 
   #ifdef PIR_REPORT_WIFI
@@ -54,7 +55,7 @@ namespace sensor {
    */
   PIRSensor::PIRSensor(byte pin,
                        com::elemental::biblioteca::display::LCDDisplay &lcd,
-                       com::elemental::biblioteca::network::RestClient &rest
+                       com::elemental::biblioteca::network::RestClient &rest 
   )
     : _pin(pin),
       _lastState(false),
@@ -164,6 +165,7 @@ namespace sensor {
     serialib::printWarn(F("MOVIMIENTO DETECTADO"));
     //_lcd->printLine(3, F(" >> Movimiento! <<  "));
     //_lcd->printLine(2, F("                    "));
+    _conmutador->setSignal(CONMUTE_PINS[5]);
   }
 
   void PIRSensor::showClear() {

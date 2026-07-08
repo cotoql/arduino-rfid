@@ -23,6 +23,8 @@
   #include "../network/RestClient.h"
 #endif
 
+#include "../conmutador/Conmutador.h"
+
 namespace com        {
 namespace elemental  {
 namespace biblioteca {
@@ -43,7 +45,7 @@ namespace sensor     {
       * Nota: este constructor es el recomendado si no se necesita reportar al servidor cada detección de movimiento.
      */
     PIRSensor(byte pin,
-      com::elemental::biblioteca::display::LCDDisplay &lcd
+              com::elemental::biblioteca::display::LCDDisplay &lcd
     );
 
 
@@ -82,8 +84,8 @@ namespace sensor     {
     // Se ejecuta al detectar movimiento
     void onMotion(MotionCallback callback);
 
-    // ── Estado ───────────────────────────────────────────────
-    bool isMotionActive() const;
+    // -- Consultas de estado ------
+    bool          isMotionActive() const;
     unsigned long lastDetectionTime() const;
 
   private:
@@ -93,10 +95,13 @@ namespace sensor     {
     MotionCallback _callback;
 
     com::elemental::biblioteca::display::LCDDisplay *_lcd;
+    
 
     #ifdef PIR_REPORT_WIFI
       com::elemental::biblioteca::network::RestClient *_rest;
     #endif
+
+    com::elemental::biblioteca::conmutador::Conmutador *_conmutador;
 
     bool cooldownExpired() const;
     void showDetected();

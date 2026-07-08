@@ -53,3 +53,17 @@ Señales para conmutadores (actuadores)
 
 Total de pines
 Pines (2,3,4,5,...,9,11,12,13,...,20,21,...,32,33,34,35,36,37,38,39,40,41,... ,50,51,52,53)
+
+
+Versión 1.0 
+No tiene control de actuadores
+
+Versión 1.1
+- Maneja actuadores para RFID (true) y para PIR con movimiento detectado
+
+Versión 1.2
+Debe mover el RFIDController como parte del paquete RFID
+Debe crearse un controlador nuevo que implemente el patrón MEDIATOR
+Mediador
+|_________ Colaborador
+|_________ Colaborador

@@ -9,9 +9,10 @@ namespace elemental {
 namespace principal {
 
 namespace serialib = com::elemental::biblioteca::utils;
+namespace pirlib   = com::elemental::biblioteca::sensor;
 
 #ifdef RFID_ENABLED
-namespace rfidlib = com::elemental::biblioteca::rfid;
+namespace rfidlib  = com::elemental::biblioteca::rfid;
 #endif
 
 /**
@@ -36,49 +37,34 @@ RFIDController::RFIDController(byte ssPin, byte rstPin)
 {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
 #ifdef PIR_REPORT_WIFI
-    sensores[i] = new com::elemental::biblioteca::sensor::PIRSensor(
-        SENSOR_PINS[i], _lcd, _rest);
+    sensores[i] = new pirlib::PIRSensor(SENSOR_PINS[i], _lcd, _rest);
 #else
     sensores[i] =
-        new com::elemental::biblioteca::sensor::PIRSensor(SENSOR_PINS[i], _lcd);
+        new pirlib::PIRSensor(SENSOR_PINS[i], _lcd);
 #endif
   }
 }
 
-/**
- * @brief Inicializa el controlador RFID
- * @return true si la inicialización es exitosa, false en caso contrario
- *  - Inicializa el LCD
- *  - Si RFID_ENABLED: inicializa el MFRC522 y verifica comunicación
- *  - Si WIFI_ENABLED: inicializa el WiFiManager y conecta al AP
- *  - Inicializa el sensor PIR
- *  - Muestra mensajes de estado en el LCD y Serial
- *  Nota: si ocurre un error crítico (como no detectar el MFRC522), el método
- * retorna false y el programa principal debería detenerse. Ejemplo de uso:
- *    RFIDController controller(SS_PIN, RST_PIN);
- *    if (!controller.begin()) {
- *      while (true); // Error crítico: detener ejecución
- *    }
- */
+
 bool RFIDController::begin() {
   _lcd.begin();
   _lcd.printLine(0, F("  Iniciando...      "));
 
 // -- RFID (opcional) ---
 #ifdef RFID_ENABLED
-  pinMode     (MEGA_SS_PIN, OUTPUT); // 53
-  pinMode     (SS_PIN,      OUTPUT); // 9
-  pinMode     (RST_PIN,     OUTPUT); // 5
-  pinMode     (GRANT_PIN,   OUTPUT);
-  pinMode     (DENIED_PIN,  OUTPUT);
-  digitalWrite(SS_PIN,      HIGH);
-  digitalWrite(RST_PIN,     HIGH);
-  delay(DELAY_INIT_MS);
-
+  pinMode      ( MEGA_SS_PIN, OUTPUT ); // 53
+  pinMode      ( SS_PIN,      OUTPUT ); // 9
+  pinMode      ( RST_PIN,     OUTPUT ); // 5
+  pinMode      ( GRANT_PIN,   OUTPUT );
+  pinMode      ( DENIED_PIN,  OUTPUT );
+  digitalWrite ( SS_PIN,      HIGH   );
+  digitalWrite ( RST_PIN,     HIGH   );
+  
+  delay        ( DELAY_INIT_MS       );
   SPI.begin();
   SPI.beginTransaction(SPISettings(1000000, MSBFIRST, SPI_MODE0));
   _rfid.PCD_Init();
-  delay(DELAY_INIT_MS);
+  delay        ( DELAY_INIT_MS      );
 
   byte version = _rfid.PCD_ReadRegister(MFRC522::VersionReg);
   if (version == 0x00 || version == 0xFF) {
@@ -127,17 +113,18 @@ bool RFIDController::begin() {
   return true;
 }
 
-/**
- * @brief Actualiza el estado del controlador RFID
- *  - Lee el sensor PIR
- *  - Si hay una tarjeta nueva, la procesa
- *  - Muestra resultados en LCD y Serial
- *  - Espera un momento antes de volver a estar listo para la siguiente tarjeta
- */
 void RFIDController::update() {
+  bool present = false;
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
     sensores[i]->update();
+    if (sensores[i]->isMotionActive()) {
+      present = true;
+    }    
   } // Actualiza el sensor PIR (si está habilitado)
+
+  if (present) {
+    _conmutador.setSignal(CONMUTE_PINS[4]); // Señal de presencia
+  }
 
   // Apaga las señales de los conmutadores si ha pasado el tiempo de cooldown
   _conmutador.update();
@@ -231,7 +218,7 @@ void RFIDController::processCard(const String &uid) {
 void RFIDController::grantAccess() {
   serialib::printOK(F("ACCESO OK"));
   _lcd.showGranted();
-  _conmutador.setSignal(CONMUTE_PINS[0]);
+  _conmutador.setSignal(CONMUTE_PINS[0]); // Actuador
   digitalWrite(GRANT_PIN,  HIGH);
   digitalWrite(DENIED_PIN, LOW);
 }
