@@ -7,7 +7,7 @@
 
 #include <Arduino.h>
 #include "com/elemental/principal/config.h"
-#include "com/elemental/controller/RFIDController.h"
+#include "com/elemental/controller/SistemaController.h"
 
 
 using namespace com::elemental::principal;
@@ -15,9 +15,9 @@ using namespace com::elemental::principal;
 // SS_PIN y RST_PIN solo existen si RFID_ENABLED está activo.
 // Si no, se pasan ceros — el constructor los ignora.
 #ifdef RFID_ENABLED
-  RFIDController controller(SS_PIN, RST_PIN);
+  SistemaController controller(SS_PIN, RST_PIN);
 #else
-  RFIDController controller(0, 0);
+  SistemaController controller(0, 0);
 #endif
 
 
@@ -35,10 +35,6 @@ using namespace com::elemental::principal;
   *    }  
    */
 void setup() {
-  
-  Serial.begin(SERIAL_BAUD);
-  Serial.println(F("Inicio del programa"));
-  while (!Serial);
   if (!controller.begin()) {
     Serial.println(F("Error crítico: no se pudo iniciar el controlador RFID"));
     while (true);  // Error crítico: detener ejecución

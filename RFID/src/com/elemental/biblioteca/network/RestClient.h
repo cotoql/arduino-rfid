@@ -6,67 +6,46 @@
 // ============================================================
 //  com::elemental::biblioteca::network::RestClient
 //  Cliente HTTP liviano sobre AT commands del ESP-01.
-//  Soporta GET y POST, retorna respuesta JSON como String.
 //
-//  Ejemplo GET:
-//    RestClient client(wifiManager);
-//    JsonResponse r = client.get("/registrar?tag=23817511");
-//    if (r.ok) Serial.println(r.body);
-//
-//  Ejemplo POST:
-//    JsonResponse r = client.post("/acceso", "{\"uid\":\"23:81:75:11\"}");
+//  CAMBIO (patrón Mediator): ahora extiende Colleague. No
+//  necesita begin() propio (usa el default de Colleague que
+//  retorna true) ni update() (se usa bajo demanda vía get()/post(),
+//  llamadas directamente por el Mediator cuando corresponde,
+//  ej: al recibir Evento::RFID_TARJETA_LEIDA).
 // ============================================================
 
 #include <Arduino.h>
 #include "WiFiManager.h"
 #include "../../principal/config.h"
+#include "../mediator/Colleague.h"
 
 namespace com {
 namespace elemental {
 namespace biblioteca {
 namespace network {
 
-  // ── Estructura de respuesta ──────────────────────────────────
   struct JsonResponse {
-    bool    ok;          // true si HTTP 200
-    int     httpCode;    // 200, 404, 500, etc.
-    String  body;        // cuerpo de la respuesta (JSON raw)
+    bool    ok;
+    int     httpCode;
+    String  body;
 
-    // Extrae el valor de una clave simple: {"key":"value"} o {"key":123}
-    // Solo para JSON plano (sin objetos anidados en la clave buscada)
     String getValue(const String &key) const;
   };
 
-  // ── Clase RestClient ─────────────────────────────────────────
-  class RestClient {
+  class RestClient : public com::elemental::biblioteca::mediator::Colleague {
   public:
-    // Recibe referencia al WiFiManager ya inicializado
     RestClient(WiFiManager &wifi);
 
-    // GET  /path?param=value
-    // Retorna JsonResponse con el cuerpo de la respuesta
     JsonResponse get(const String &path);
-
-    // POST /path con body JSON
-    // Content-Type: application/json
     JsonResponse post(const String &path, const String &jsonBody);
 
   private:
     WiFiManager &_wifi;
 
-    // Abre conexión TCP al servidor definido en config.h
     bool openConnection();
-
-    // Cierra conexión TCP (AT+CIPCLOSE)
     void closeConnection();
-
-    // Envía el request HTTP crudo y retorna la respuesta completa
     String sendRequest(const String &httpRequest);
-
-    // Parsea el código HTTP de la respuesta ("HTTP/1.1 200 OK")
     int parseHttpCode(const String &response);
-
-    // Extrae el body JSON de la respuesta HTTP completa
     String parseBody(const String &response);
   };
 

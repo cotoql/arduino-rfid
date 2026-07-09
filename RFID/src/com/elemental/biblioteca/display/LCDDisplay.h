@@ -8,18 +8,24 @@
 //  Dependencia: LiquidCrystal_I2C
 //  Instalar en PlatformIO → platformio.ini:
 //    lib_deps = marcoschwartz/LiquidCrystal_I2C @ ^1.1.4
+//
+//  CAMBIO (patrón Mediator): ahora extiende Colleague. No pasa
+//  a ser dueño de ninguna otra dependencia — sigue siendo un
+//  componente puramente de salida. begin() ahora retorna bool
+//  para cumplir el contrato de Colleague.
 // ============================================================
 
 #include <Arduino.h>
 #include <LiquidCrystal_I2C.h>
 #include "../../principal/config.h"
+#include "../mediator/Colleague.h"
 
 namespace com {
 namespace elemental {
 namespace biblioteca {
 namespace display {
 
-  class LCDDisplay {
+  class LCDDisplay : public com::elemental::biblioteca::mediator::Colleague {
   public:
     // ── Constructor ────────────────────────────────────────
     // i2cAddress : dirección I2C del módulo (ver config.h)
@@ -28,7 +34,7 @@ namespace display {
 
     // ── Inicialización ─────────────────────────────────────
     // Llama a lcd.init() y enciende el backlight.
-    void begin();
+    bool begin() override;
 
     // ── Escritura básica ───────────────────────────────────
 
@@ -40,31 +46,13 @@ namespace display {
     void printAt(uint8_t col, uint8_t row, const String &text);
 
     // ── Mensajes de sistema ────────────────────────────────
-    // Plantillas predefinidas para el sistema RFID:
-
-    // Línea 0: "  ACCESO RFID   "  (pantalla de bienvenida)
-    // Línea 1: "Acerca tarjeta.."
     void showReady();
-
-    // Línea 0: "UID DETECTADO:"
-    // Línea 1: uid en formato HEX  (ej: 23:81:75:11)
-    // Línea 2: "Verificando..."
-    // Línea 3: en blanco
     void showScanning(const String &uid);
-
-    // Línea 2: "✔ ACCESO OK"  (verde en serial)
-    // Línea 3: en blanco
     void showGranted();
-
-    // Línea 2: "✘ DENEGADO"   (rojo en serial)
-    // Línea 3: en blanco
     void showDenied();
 
     // ── Utilidades ─────────────────────────────────────────
-    // Limpia toda la pantalla
     void clear();
-
-    // Limpia una fila específica (la rellena con espacios)
     void clearLine(uint8_t row);
 
   private:
@@ -72,10 +60,7 @@ namespace display {
     uint8_t _cols;
     uint8_t _rows;
 
-    // Rellena con espacios hasta el ancho de la pantalla
     String padLine(const String &text);
-
-    // Envía a Serial con prefijo [LCD]
     void echoSerial(uint8_t row, const String &text);
   };
 

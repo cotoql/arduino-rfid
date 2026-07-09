@@ -9,21 +9,16 @@
 //    Pin central   → señal OUT → PIR_PIN (config.h)
 //    Pin derecho   → GND
 //
-//  Si WIFI_ENABLED y PIR_REPORT_WIFI están definidos en config.h
-//  el sensor reporta cada detección al servidor REST.
-//  De lo contrario solo actúa localmente (Serial + LCD + callback).
+//  CAMBIO: ahora extiende el Colleague genérico del patrón
+//  Mediator (antes tenía su propia interfaz PresenceMediator/
+//  PIREvento específica solo para PIR — se unificó con el resto
+//  del sistema). Ya no conoce LCDDisplay, RestClient ni
+//  Conmutador: solo su Mediator, heredado de Colleague.
 // ============================================================
 
 #include <Arduino.h>
 #include "../../principal/config.h"
-#include "../utils/SerialUtils.h"
-#include "../display/LCDDisplay.h"
-
-#ifdef PIR_REPORT_WIFI
-  #include "../network/RestClient.h"
-#endif
-
-#include "../conmutador/Conmutador.h"
+#include "../mediator/Colleague.h"
 
 namespace com        {
 namespace elemental  {
@@ -31,57 +26,34 @@ namespace biblioteca {
 namespace sensor     {
 // ----- INI -----------------------------------------------------------------
 
-
   typedef void (*MotionCallback)();
 
-  class PIRSensor {
+  class PIRSensor : public com::elemental::biblioteca::mediator::Colleague {
   public:
 
-  
     /**
-     * @brief Constructor para el sensor PIR sin reporte WiFi
-     * @param pin Pin del sensor PIR
-     * @param lcd Referencia a la pantalla LCD
-      * Nota: este constructor es el recomendado si no se necesita reportar al servidor cada detección de movimiento.
+     * @brief Constructor del sensor PIR
+     * @param pin Pin digital del sensor PIR
+     * @param sensorIndex índice de este sensor (para identificarlo ante el mediador)
+     * Nota: el Mediator se inyecta después vía setMediator() (heredado
+     *       de Colleague), no por constructor — así el Controller
+     *       puede construir todos sus colaboradores primero y recién
+     *       en begin() "conectarlos" entre sí.
      */
-    PIRSensor(byte pin,
-              com::elemental::biblioteca::display::LCDDisplay &lcd
-    );
+    PIRSensor(byte pin, byte sensorIndex);
 
+    // ── Ciclo de vida (Colleague) ─────────────────────────────
+    bool begin() override;
+    void update() override;
 
-    /**
-     * @brief Constructor para el sensor PIR con reporte WiFi
-     * @param pin Pin del sensor PIR
-     * @param lcd Referencia a la pantalla LCD
-     * @param rest Referencia al cliente REST para reportar eventos
-     * Nota: este constructor solo se compila si ambos flags WIFI_ENABLED y 
-     *       PIR_REPORT_WIFI están definidos. 
-     *       Si solo se define WIFI_ENABLED, el constructor sin WiFi seguirá estando disponible 
-     *       y el sensor funcionará en modo local sin reportes al servidor.
-     *
-     * Ejemplo de uso:
-     *   #ifdef WIFI_ENABLED
-     *     PIRSensor pir(PIR_PIN, lcd, restClient);
-     *   #else    PIRSensor pir(PIR_PIN, lcd);
-     *   #endif   
-     */
-    #ifdef PIR_REPORT_WIFI
-    PIRSensor( byte pin,
-               com::elemental::biblioteca::display::LCDDisplay &lcd,
-               com::elemental::biblioteca::network::RestClient &rest
-    );
-    #endif
-
-    // ── Inicialización ───────────────────────────────────────
-    // waitCalibration=true espera 30s de calibración del HC-SR501
-    void begin(bool waitCalibration = false);
-
-    // ── Ciclo principal ──────────────────────────────────────
-    // Llamar desde loop()
-    void update();
+    // ── Calibración opcional del HC-SR501 (30s) ───────────────
+    // No forma parte del ciclo de vida estándar de Colleague
+    // porque es bloqueante y solo debería llamarse explícitamente
+    // para el sensor que lo necesite, no para todos por igual.
+    void calibrate(byte seconds = 30);
 
     // ── Callback opcional ────────────────────────────────────
-    // Se ejecuta al detectar movimiento
+    // Se ejecuta al detectar movimiento (además de notificar al mediador)
     void onMotion(MotionCallback callback);
 
     // -- Consultas de estado ------
@@ -90,26 +62,12 @@ namespace sensor     {
 
   private:
     byte           _pin;
+    byte           _sensorIndex;
     bool           _lastState;
     unsigned long  _lastDetectionMs;
     MotionCallback _callback;
 
-    com::elemental::biblioteca::display::LCDDisplay *_lcd;
-    
-
-    #ifdef PIR_REPORT_WIFI
-      com::elemental::biblioteca::network::RestClient *_rest;
-    #endif
-
-    com::elemental::biblioteca::conmutador::Conmutador *_conmutador;
-
     bool cooldownExpired() const;
-    void showDetected();
-    void showClear();
-
-    #ifdef PIR_REPORT_WIFI
-      void reportToServer();
-    #endif
   };
 
   // ----- END -----------------------------------------------------------------

@@ -14,10 +14,12 @@ namespace display {
     : _lcd(i2cAddress, cols, rows), _cols(cols), _rows(rows) {}
 
   // ── begin() ──────────────────────────────────────────────────
-  void LCDDisplay::begin() {
+  // CAMBIO: ahora retorna bool (override de Colleague::begin()).
+  bool LCDDisplay::begin() {
     _lcd.init();
     _lcd.backlight();
     _lcd.clear();
+    return true;
   }
 
   // ── printLine() — String ─────────────────────────────────────
@@ -94,7 +96,6 @@ namespace display {
   //  MÉTODOS PRIVADOS
   // ════════════════════════════════════════════════════════════
 
-  // Rellena con espacios hasta _cols para limpiar residuos
   String LCDDisplay::padLine(const String &text) {
     String result = text;
     while (result.length() < _cols) result += ' ';
@@ -102,7 +103,6 @@ namespace display {
     return result;
   }
 
-  // Eco en Serial con prefijo [LCD] fila N:
   void LCDDisplay::echoSerial(uint8_t row, const String &text) {
     Serial.print(F("[LCD] fila "));
     Serial.print(row);
