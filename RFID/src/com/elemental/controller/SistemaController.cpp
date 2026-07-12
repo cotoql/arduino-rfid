@@ -92,6 +92,17 @@ bool SistemaController::begin() {
     sensores[i]->setMediator(this);
     sensores[i]->begin();
   }
+ 
+  // La calibración es solo tiempo de estabilización física del HC-SR501,
+  // no toca nada específico de un sensor en particular — todos los PIR
+  // se energizan al mismo tiempo que el Mega, así que UNA sola espera
+  // alcanza para calibrarlos a todos a la vez (no hace falta repetirla
+  // por cada sensor, eso solo alargaría el boot sin ningún beneficio).
+  if (NUM_PIR_SENSORS > 0) {
+    _lcd.printLine(2, F("  Calibrando PIR... "));
+    sensores[0]->calibrate(PIR_CALIBRATION_SECONDS);
+    _lcd.printLine(2, F("                    ")); // limpia el mensaje
+  }
 
   _conmutador.setMediator(this);
   _conmutador.begin();

@@ -53,13 +53,35 @@ namespace sensor {
   void PIRSensor::update() {
     bool currentState = (digitalRead(_pin) == HIGH);
 
+    // ── DEBUG TEMPORAL: estado crudo del pin, sin pasar por cooldown ──
+    // Imprime cada 1s (no en cada loop, para no saturar el serial).
+    static unsigned long lastRawPrint = 0;
+    if (millis() - lastRawPrint >= 1000) {
+      lastRawPrint = millis();
+      Serial.print(F("[PIR-RAW] pin="));
+      Serial.print(_pin);
+      Serial.print(F(" estado="));
+      Serial.print(currentState ? F("HIGH") : F("LOW"));
+      Serial.print(F(" millis="));
+      Serial.println(millis());
+    }
+
     if (currentState && !_lastState) {
       if (cooldownExpired()) {
+        Serial.print(F("[PIR-DEBUG] Notificando DETECTADO en millis()="));
+        Serial.print(millis());
+        Serial.print(F(" | ultima deteccion previa="));
+        Serial.println(_lastDetectionMs);
+
         _lastDetectionMs = millis();
         if (_mediator) {
           _mediator->notify(this, mediatorlib::Evento::PIR_MOVIMIENTO_DETECTADO);
         }
         if (_callback != nullptr) _callback();
+      } else {
+        Serial.print(F("[PIR-DEBUG] Flanco detectado pero BLOQUEADO por cooldown. Faltan "));
+        Serial.print(PIR_COOLDOWN_MS - (millis() - _lastDetectionMs));
+        Serial.println(F(" ms"));
       }
     }
 

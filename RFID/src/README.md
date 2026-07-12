@@ -17,7 +17,7 @@ PINES PIR
 | IN     |  OUT (señal)
 |-----------------------
 | Pin 2  | Pin 12
-| Pin 3  | Pin 13 *
+| Pin 3  | Pin 47 *
 | Pin 4  | Pin 11 *
 |-----------------------
 * opcional
@@ -41,18 +41,18 @@ Señal de uso RFID leds
 Señales para conmutadores (actuadores)
 | IN     |  OUT (señal)
 |-----------------------
-|        | Pin 36  // SCR
-|        | Pin 37  // SCR
-|        | Pin 38  // rele
-|        | Pin 39  // rele
-|        | Pin 40  // Triac
-|        | Pin 41  // Triac
+|        | Pin 32  // SCR
+|        | Pin 33  // SCR
+|        | Pin 34  // rele
+|        | Pin 35  // rele
+|        | Pin 36  // Triac
+|        | Pin 37  // Triac
 |-----------------------
 
 
 
 Total de pines
-Pines (2,3,4,5,...,9,11,12,13,...,20,21,...,32,33,34,35,36,37,38,39,40,41,... ,50,51,52,53)
+Pines (2,3,4,5,...,9,11,12,13,...,20,21,...,32,33,34,35,36,37,38,39,... ,50,51,52,53)
 
 
 Versión 1.0 
