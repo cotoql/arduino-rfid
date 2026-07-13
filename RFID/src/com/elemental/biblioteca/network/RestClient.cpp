@@ -3,6 +3,7 @@
 // ============================================================
 
 #include "RestClient.h"
+#include "../utils/SerialUtils.h"
 
 #ifdef WIFI_ENABLED
 
@@ -118,6 +119,8 @@ namespace network {
   unsigned long t0 = millis();
   JsonResponse result = { false, 0, "" };
 
+  com::elemental::biblioteca::utils::printFreeRam(); // <- DEBUG temporal
+
   Serial.print(F("[HTTP] POST "));
   Serial.println(path);
 
@@ -148,6 +151,19 @@ namespace network {
     }
     Serial.print(F("[T] openConnection (2do intento) OK en: "));
     Serial.println(millis() - tSegundoIntento);
+
+
+    unsigned long tTercerIntento = millis();
+    if (!openConnection()) {
+      Serial.print(F("[T] openConnection (3er intento) FALLÓ en: "));
+      Serial.println(millis() - tTercerIntento);
+      result.body = "{\"error\":\"tcp_connect_failed\"}";
+      return result;
+    }
+    
+    Serial.print(F("[T] openConnection (3er intento) OK en: "));
+    Serial.println(millis() - tTercerIntento);
+
   }
   Serial.print(F("[T] openConnection total: "));
   Serial.println(millis() - t0);
@@ -192,6 +208,8 @@ namespace network {
   Serial.print(F("[T] TOTAL post(): "));
   Serial.println(millis() - t0);
 
+  com::elemental::biblioteca::utils::printFreeRam(); // <- DEBUG temporal
+
   Serial.print(F("[HTTP] Code: "));
   Serial.println(result.httpCode);
   Serial.print(F("[HTTP] Body: "));
@@ -219,7 +237,15 @@ namespace network {
 
     String resp = _wifi.sendAT(cmd, 8000);
 
-    if (resp.indexOf("CONNECT") != -1 || resp.indexOf("OK") != -1) {
+    // FIX: "CONNECT FAIL" contiene la palabra "CONNECT" como substring,
+    // así que el chequeo anterior (resp.indexOf("CONNECT") != -1)
+    // interpretaba un fallo real de conexión como si hubiera sido
+    // exitosa. Hay que descartar explícitamente la respuesta de fallo
+    // ANTES de aceptar cualquier variante de "CONNECT" como éxito.
+    bool fallo = resp.indexOf("FAIL") != -1 || resp.indexOf("ERROR") != -1;
+    bool exito = !fallo && (resp.indexOf("CONNECT") != -1 || resp.indexOf("OK") != -1);
+
+    if (exito) {
       Serial.println(F("[TCP] Conexion abierta"));
       return true;
     }

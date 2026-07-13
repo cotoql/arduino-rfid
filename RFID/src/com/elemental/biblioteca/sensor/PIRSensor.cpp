@@ -56,6 +56,7 @@ namespace sensor {
     // ── DEBUG TEMPORAL: estado crudo del pin, sin pasar por cooldown ──
     // Imprime cada 1s (no en cada loop, para no saturar el serial).
     static unsigned long lastRawPrint = 0;
+    
     if (millis() - lastRawPrint >= 1000) {
       lastRawPrint = millis();
       Serial.print(F("[PIR-RAW] pin="));
@@ -64,7 +65,7 @@ namespace sensor {
       Serial.print(currentState ? F("HIGH") : F("LOW"));
       Serial.print(F(" millis="));
       Serial.println(millis());
-    }
+    } 
 
     if (currentState && !_lastState) {
       if (cooldownExpired()) {

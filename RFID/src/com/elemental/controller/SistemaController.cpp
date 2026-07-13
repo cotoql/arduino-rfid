@@ -119,20 +119,13 @@ bool SistemaController::begin() {
 //  cuando detecta algo relevante (tarjeta leída, movimiento, etc.)
 // ════════════════════════════════════════════════════════════
 void SistemaController::update() {
-  bool present = false;
+
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
     sensores[i]->update();
-    if (sensores[i]->isMotionActive()) {
-      present = true;
-    }
-  }
-
-  if (present) {
-    _conmutador.setSignal(CONMUTE_PINS[4]); // Señal de presencia
   }
 
   _conmutador.update();
-
+  
 #ifdef RFID_ENABLED
   _rfid.update();
 #endif
@@ -169,6 +162,7 @@ void SistemaController::handlePirDetectado(mediatorlib::Colleague *sender) {
   (void)sender; // disponible por si se necesita distinguir cuál PIR fue
   _serial.printWarn(F("MOVIMIENTO DETECTADO"));
   _conmutador.setSignal(CONMUTE_PINS[5]);
+  _conmutador.setSignal(CONMUTE_PINS[4]);
 
 #ifdef PIR_REPORT_WIFI
   reportPirToServer();
@@ -177,6 +171,7 @@ void SistemaController::handlePirDetectado(mediatorlib::Colleague *sender) {
 
 void SistemaController::handlePirCesado() {
   Serial.println(F("[PIR] Sin movimiento"));
+  _conmutador.resetSignal(CONMUTE_PINS[5]);
 }
 
 #ifdef PIR_REPORT_WIFI
@@ -191,8 +186,7 @@ void SistemaController::reportPirToServer() {
   body += "\"observacion\":\"Movimiento detectado Arduino\"";
   body += "}";
 
-  com::elemental::biblioteca::network::JsonResponse resp =
-    _rest.post("/api/accesos", body);
+  com::elemental::biblioteca::network::JsonResponse resp = _rest.post("/api/accesos", body);
 
   if (resp.ok) {
     _serial.printOK(F("Presencia registrada"));
@@ -257,6 +251,7 @@ void SistemaController::handleTarjetaLeida(const String &uid) {
 
   _serial.printSeparator();
   _rfid.haltCard();
+  //_rfid.PCD_Init(); // reinicia el lector para la siguiente tarjeta
   delay(DELAY_AFTER_CARD_MS);
   _lcd.showReady();
 }

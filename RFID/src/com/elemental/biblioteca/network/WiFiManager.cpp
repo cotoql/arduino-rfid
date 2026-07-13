@@ -44,6 +44,16 @@ namespace com
           sendAT("AT+CWMODE=1");
           delay(500);
 
+          // FIX: deshabilita el "modem-sleep" del ESP8266. Por default,
+          // el firmware AT apaga/prende el radio WiFi periódicamente para
+          // ahorrar energía — esto es una causa muy conocida de
+          // desconexiones esporádicas ("No AP" / "no ip") en clientes
+          // WiFi de bajo consumo, sobre todo con ciertos routers/APs.
+          // AT+SLEEP=0 lo desactiva; cuesta algo más de consumo pero
+          // gana estabilidad de conexión, que es lo que necesitamos acá.
+          sendAT("AT+SLEEP=0");
+          delay(200);
+
           // Desconectar AP anterior
           sendAT("AT+CWQAP");
           delay(500);
@@ -75,6 +85,17 @@ namespace com
           {
             // Esperar a que el DHCP asigne IP (llega como "WIFI GOT IP")
             waitFor("GOT IP", 5000);
+
+            // FIX: justo después de reconectar, el ESP8266 puede seguir
+            // "busy processing" internamente (visto en el log: AT+CIFSR
+            // respondiendo "busy p..." en vez de la IP real) aunque ya
+            // haya recibido "GOT IP". Si el llamador intenta abrir una
+            // conexión TCP inmediatamente, el CIPSTART puede "aceptar"
+            // a nivel de comando pero el envío de datos real falla o
+            // se cuelga porque el stack de red no terminó de asentarse.
+            // Un respiro corto acá evita ese estado transitorio.
+            delay(1000);
+
             Serial.println(F("[WiFi] Conectado!"));
             Serial.print(F("[WiFi] IP: "));
             Serial.println(getIP());
