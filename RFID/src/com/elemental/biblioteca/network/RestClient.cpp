@@ -282,23 +282,24 @@ namespace network {
     // crudos; sendAT() añade "\r\n" extra que corrompería el request
     // y podría causar que el servidor rechace la petición.
     _wifi.flushESP();
-    _wifi.getSerial().print(httpRequest);
+    _wifi.sendRaw(httpRequest);
 
     // Leer la respuesta HTTP hasta que el ESP cierre la conexión
     // o llegue el separador de headers, o se agote el timeout
     String response = "";
     unsigned long start = millis();
     while (millis() - start < (unsigned long)_cfg::HTTP_TIMEOUT_MS) {
-      while (_wifi.getSerial().available()) {
+      /*while (_wifi.getSerial().available()) {
         response += (char)_wifi.getSerial().read();
-      }
+      }*/
+
+      _wifi.readRaw(response);
+
+
+
       // El ESP indica fin de sesión TCP con "CLOSED"
       if (response.indexOf("CLOSED")     != -1 ) {  // fallback fin de headers
-        // Dar 200 ms extra para que lleguen los últimos bytes
-        delay(200);
-        while (_wifi.getSerial().available()) {
-          response += (char)_wifi.getSerial().read();
-        }
+
         break;
       }
     }

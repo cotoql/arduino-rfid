@@ -83,3 +83,29 @@ RestClient
       │
       ▼
  HardwareSerial
+
+     core/
+
+        RingBuffer.h
+        RingBuffer.cpp
+
+        ESPAtDriver.h
+        ESPAtDriver.cpp
+
+        CommandQueue.h
+        CommandQueue.cpp
+
+    wifi/
+
+        WiFiManager.h
+        WiFiManager.cpp
+
+    http/
+
+        HttpClient.h
+        HttpClient.cpp
+
+    rest/
+
+        RestClient.h
+        RestClient.cpp

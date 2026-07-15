@@ -28,13 +28,22 @@
 #include "../biblioteca/display/LCDDisplay.h"
 #include "../biblioteca/sensor/PIRSensor.h"
 
+
+
+
 #ifdef RFID_ENABLED
   #include "../biblioteca/rfid/RFIDColleague.h"
 #endif
 
 #ifdef WIFI_ENABLED
+  #include "../biblioteca/network/core/RingBuffer.h"
+  #include "../biblioteca/network/core/MessageParser.h"
+  #include "../biblioteca/network/core/CommandQueue.h"
+  #include "../biblioteca/network/core/ESPAtDriver.h"
   #include "../biblioteca/network/WiFiManager.h"
   #include "../biblioteca/network/RestClient.h"
+  using namespace com::elemental::biblioteca::network;
+  using namespace com::elemental::biblioteca::network::core;
 #endif
 
 #include "../biblioteca/conmutador/Conmutador.h"
@@ -74,8 +83,14 @@ namespace principal {
     #endif
 
     #ifdef WIFI_ENABLED
-      com::elemental::biblioteca::network::WiFiManager _wifi;     // 4° depende de Serial3
-      com::elemental::biblioteca::network::RestClient  _rest;     // 5° depende de _wifi
+         // ── Infraestructura CORE del ESP8266 ────────────────
+          com::elemental::biblioteca::network::core::RingBuffer<128>  _wifiBuffer;
+          com::elemental::biblioteca::network::core::MessageParser    _wifiParser;
+          com::elemental::biblioteca::network::core::CommandQueue      _wifiQueue;
+          com::elemental::biblioteca::network::core::ESPAtDriver      _espDriver;
+    // ── Servicios de alto nivel ─────────────────────────
+          com::elemental::biblioteca::network::WiFiManager            _wifi;
+          com::elemental::biblioteca::network::RestClient             _rest;
     #endif
 
     com::elemental::biblioteca::sensor::PIRSensor* sensores[NUM_PIR_SENSORS]; // 6°

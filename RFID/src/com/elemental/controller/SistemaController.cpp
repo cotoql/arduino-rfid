@@ -25,14 +25,22 @@ namespace rfidlib = com::elemental::biblioteca::rfid;
 SistemaController::SistemaController(byte ssPin, byte rstPin)
     : _serial(SERIAL_BAUD)
     , _lcd(LCD_I2C_ADDRESS, LCD_COLS, LCD_ROWS)
+    
 #ifdef RFID_ENABLED
     , _rfid(ssPin, rstPin)
 #endif
 #ifdef WIFI_ENABLED
-    , _wifi(Serial3)
-    , _rest(_wifi)
+    ,_espDriver( Serial3,
+                _wifiBuffer,
+                _wifiParser,
+                _wifiQueue
+              )
+
+    ,_wifi(_espDriver)
+    ,_rest(_wifi)
+
 #endif
-    , _conmutador()
+    ,_conmutador()
 {
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
     sensores[i] = new pirlib::PIRSensor(SENSOR_PINS[i], i);
