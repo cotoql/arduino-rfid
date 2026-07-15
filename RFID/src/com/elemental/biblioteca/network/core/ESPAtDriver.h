@@ -56,9 +56,24 @@ bool readRaw(
     String& data
 );
 
+    // ── Detección del prompt ">" ───────────────────────────────
+    // El ESP-AT responde al ">" de AT+CIPSEND SIN terminarlo en '\n'
+    // (queda esperando los bytes crudos justo después). Por eso NO
+    // puede detectarse vía readCommand()/MessageParser, que solo
+    // entregan líneas completas. Este mecanismo lo detecta a nivel
+    // de bytes, de forma independiente al pipeline de líneas/cola.
+    bool promptPending() const;
+
+    void clearPrompt();
+
+    // Cuántos bytes se han perdido por overflow del RingBuffer interno.
+    size_t droppedBytes() const;
+
 private:
 
-    bool readLine(char* line, size_t size);
+    // Devuelve true cuando _lineBuffer contiene una línea completa
+    // y recién terminada (ver definición para detalles).
+    bool readLine();
 
 
 private:
@@ -70,6 +85,25 @@ private:
     MessageParser& _parser;
 
     CommandQueue& _queue;
+
+    // Línea en construcción. Antes era un array LOCAL a update(), lo
+    // cual es un bug: si una línea llegaba partida entre dos llamadas
+    // a update() (algo normal, los bytes de Serial llegan de a poco),
+    // los caracteres ya acumulados se perdían al salir de la función
+    // (memoria de pila reciclada), pero el índice seguía "recordando"
+    // una posición que ya no correspondía a nada válido. Ahora todo
+    // el estado de la línea en construcción vive en el objeto.
+    char _lineBuffer[128];
+
+    size_t _lineIndex = 0;
+
+    bool _promptPending = false;
+
+    // Tras consumir un '>' al inicio de línea, el ESP suele mandar un
+    // espacio justo después ("> "). Si no lo descartamos, ese espacio
+    // quedaría pegado al inicio de la siguiente línea real (" SEND OK"
+    // en vez de "SEND OK"), rompiendo las comparaciones de MessageParser.
+    bool _skipSpaceAfterPrompt = false;
 
 
 };

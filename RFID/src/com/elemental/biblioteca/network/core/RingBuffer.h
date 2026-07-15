@@ -42,6 +42,14 @@ public:
 
     char operator[](size_t index) const;
 
+    // Cuántos bytes se han perdido por llegar con el buffer lleno.
+    // push() los descarta silenciosamente (no puede bloquear ni hacer
+    // crecer el buffer), pero este contador permite detectarlo desde
+    // afuera en vez de que el overflow pase completamente inadvertido.
+    size_t droppedCount() const;
+
+    void resetDroppedCount();
+
 private:
 
     char _buffer[Size];
@@ -51,6 +59,8 @@ private:
     size_t _tail;
 
     size_t _count;
+
+    size_t _dropped;
 };
 
 }

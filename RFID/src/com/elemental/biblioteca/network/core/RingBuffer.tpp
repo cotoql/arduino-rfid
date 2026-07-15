@@ -23,13 +23,17 @@ void RingBuffer<Size>::clear()
     _head = 0;
     _tail = 0;
     _count = 0;
+    _dropped = 0;
 }
 
 template<size_t Size>
 bool RingBuffer<Size>::push(char c)
 {
     if(full())
+    {
+        ++_dropped;
         return false;
+    }
 
     _buffer[_head] = c;
 
@@ -114,6 +118,18 @@ char RingBuffer<Size>::operator[](size_t index) const
         return '\0';
 
     return _buffer[(_tail + index) % Size];
+}
+
+template<size_t Size>
+size_t RingBuffer<Size>::droppedCount() const
+{
+    return _dropped;
+}
+
+template<size_t Size>
+void RingBuffer<Size>::resetDroppedCount()
+{
+    _dropped = 0;
 }
 
 }

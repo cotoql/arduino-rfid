@@ -69,16 +69,13 @@ void ESPAtDriver::update()
         Buscar líneas completas
     */
 
-    char line[128];
-
-
-    while(readLine(line,sizeof(line)))
+    while(readLine())
     {
 
         Command command;
 
 
-        if(_parser.parse(line,command))
+        if(_parser.parse(_lineBuffer,command))
         {
 
             _queue.push(command);
@@ -138,6 +135,25 @@ bool ESPAtDriver::readRaw(
     bool received=false;
 
 
+    // 1) Primero drenar lo que ya haya sido leído del serial hacia el
+    //    RingBuffer (p.ej. por un update() previo) pero que todavía no
+    //    haya sido reclamado por readLine(). Si no se hace esto, esos
+    //    bytes quedan huérfanos al pasar del modo "líneas" al modo
+    //    "crudo" (nadie más los va a leer).
+    char buffered;
+
+    while(_buffer.pop(buffered))
+    {
+
+        data += buffered;
+
+        received=true;
+
+    }
+
+
+    // 2) Luego seguir leyendo directo del serial: datos nuevos que
+    //    aún no pasaron por update()/_buffer.
     while(_serial.available())
     {
 
@@ -156,11 +172,35 @@ bool ESPAtDriver::readRaw(
 
 
 
-bool ESPAtDriver::readLine(char* line,size_t size)
+bool ESPAtDriver::promptPending() const
 {
 
-    static size_t index = 0;
+    return _promptPending;
 
+}
+
+
+
+void ESPAtDriver::clearPrompt()
+{
+
+    _promptPending = false;
+
+}
+
+
+
+size_t ESPAtDriver::droppedBytes() const
+{
+
+    return _buffer.droppedCount();
+
+}
+
+
+
+bool ESPAtDriver::readLine()
+{
 
     char c;
 
@@ -168,13 +208,41 @@ bool ESPAtDriver::readLine(char* line,size_t size)
     while(_buffer.pop(c))
     {
 
+        // ── Detección del prompt ">" ────────────────────────────
+        // El ESP lo manda como primer carácter de una "línea" que
+        // nunca se completa con '\n' (se queda esperando datos
+        // crudos). Lo detectamos aparte, sin meterlo en _lineBuffer
+        // ni depender de MessageParser/CommandQueue.
+        if(_lineIndex == 0 && c == '>')
+        {
+
+            _promptPending = true;
+
+            _skipSpaceAfterPrompt = true;
+
+            continue;
+
+        }
+
+
+        if(_skipSpaceAfterPrompt)
+        {
+
+            _skipSpaceAfterPrompt = false;
+
+
+            if(c == ' ')
+                continue;
+
+        }
+
 
         if(c == '\n')
         {
 
-            line[index]='\0';
+            _lineBuffer[_lineIndex]='\0';
 
-            index=0;
+            _lineIndex=0;
 
 
             return true;
@@ -185,10 +253,10 @@ bool ESPAtDriver::readLine(char* line,size_t size)
         if(c != '\r')
         {
 
-            if(index < size-1)
+            if(_lineIndex < sizeof(_lineBuffer)-1)
             {
 
-                line[index++] = c;
+                _lineBuffer[_lineIndex++] = c;
 
             }
 

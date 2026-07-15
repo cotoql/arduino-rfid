@@ -65,23 +65,10 @@ namespace network {
     Serial.print(F("[HTTP] GET "));
     Serial.println(path);
 
-    // CAMBIO: intentar TCP directamente sin verificar WiFi antes.
-    // AT+CWJAP? es lento y propenso a falsos negativos (buffer vacío
-    // si el ESP está ocupado). Solo verificamos WiFi si el TCP falla.
-    if (!openConnection()) {
-      Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
-      if (!_wifi.isConnected()) {
-        Serial.println(F("[HTTP] WiFi caido, reconectando..."));
-        if (!_wifi.reconnect()) {
-          result.body = "{\"error\":\"wifi_disconnected\"}";
-          return result;
-        }
-      }
-      // Un reintento tras reconectar
-      if (!openConnection()) {
-        result.body = "{\"error\":\"tcp_connect_failed\"}";
-        return result;
-      }
+    String connErr = ensureConnection();
+    if (connErr.length()) {
+      result.body = "{\"error\":\"" + connErr + "\"}";
+      return result;
     }
 
     // Construir request HTTP/1.1
@@ -124,49 +111,16 @@ namespace network {
   Serial.print(F("[HTTP] POST "));
   Serial.println(path);
 
-  if (!openConnection()) {
-    Serial.print(F("[T] openConnection (1er intento) FALLÓ en: "));
-    Serial.println(millis() - t0);
-
-    Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
-    if (!_wifi.isConnected()) {
-      unsigned long tReconnect = millis();
-      Serial.println(F("[HTTP] WiFi caido, reconectando..."));
-      if (!_wifi.reconnect()) {
-        Serial.print(F("[T] reconnect FALLÓ en: "));
-        Serial.println(millis() - tReconnect);
-        result.body = "{\"error\":\"wifi_disconnected\"}";
-        return result;
-      }
-      Serial.print(F("[T] reconnect OK en: "));
-      Serial.println(millis() - tReconnect);
-    }
-
-    unsigned long tSegundoIntento = millis();
-    if (!openConnection()) {
-      Serial.print(F("[T] openConnection (2do intento) FALLÓ en: "));
-      Serial.println(millis() - tSegundoIntento);
-      result.body = "{\"error\":\"tcp_connect_failed\"}";
-      return result;
-    }
-    Serial.print(F("[T] openConnection (2do intento) OK en: "));
-    Serial.println(millis() - tSegundoIntento);
-
-
-    unsigned long tTercerIntento = millis();
-    if (!openConnection()) {
-      Serial.print(F("[T] openConnection (3er intento) FALLÓ en: "));
-      Serial.println(millis() - tTercerIntento);
-      result.body = "{\"error\":\"tcp_connect_failed\"}";
-      return result;
-    }
-    
-    Serial.print(F("[T] openConnection (3er intento) OK en: "));
-    Serial.println(millis() - tTercerIntento);
-
+  unsigned long tConnect = millis();
+  String connErr = ensureConnection();
+  if (connErr.length()) {
+    Serial.print(F("[T] ensureConnection FALLÓ en: "));
+    Serial.println(millis() - tConnect);
+    result.body = "{\"error\":\"" + connErr + "\"}";
+    return result;
   }
-  Serial.print(F("[T] openConnection total: "));
-  Serial.println(millis() - t0);
+  Serial.print(F("[T] ensureConnection OK en: "));
+  Serial.println(millis() - tConnect);
 
   // ── HMAC ────────────────────────────────────────────────────
   unsigned long tHmac = millis();
@@ -221,6 +175,37 @@ namespace network {
   // ════════════════════════════════════════════════════════════
   //  MÉTODOS PRIVADOS
   // ════════════════════════════════════════════════════════════
+
+  // ── ensureConnection() ───────────────────────────────────────
+  // Un solo punto de verdad para "abrir TCP, y si falla, verificar/
+  // reconectar WiFi y reintentar UNA vez". Antes get() y post() tenían
+  // cada uno su propia copia de esta lógica (y la de post() reintentaba
+  // una tercera vez de forma incondicional incluso si el 2do intento ya
+  // había funcionado, cerrando y reabriendo la conexión sin necesidad).
+  String RestClient::ensureConnection() {
+    // Intento directo: AT+CWJAP? es lento y propenso a falsos negativos
+    // (buffer vacío si el ESP está ocupado), así que no se verifica el
+    // WiFi de entrada, solo si el primer intento de TCP falla.
+    if (openConnection()) {
+      return "";
+    }
+
+    Serial.println(F("[HTTP] TCP fallido, verificando WiFi..."));
+
+    if (!_wifi.isConnected()) {
+      Serial.println(F("[HTTP] WiFi caido, reconectando..."));
+      if (!_wifi.reconnect()) {
+        return "wifi_disconnected";
+      }
+    }
+
+    // Un único reintento de TCP tras confirmar/restablecer el WiFi.
+    if (!openConnection()) {
+      return "tcp_connect_failed";
+    }
+
+    return "";
+  }
 
   // ── openConnection() ─────────────────────────────────────────
   bool RestClient::openConnection() {
@@ -304,7 +289,11 @@ namespace network {
       }
     }
 
-    return response;
+    // Quitar cualquier "+IPD,<len>:" que el firmware haya intercalado
+    // en el flujo (puede pasar si la respuesta llegó repartida en más
+    // de un paquete TCP). Sin esto, ese encabezado podría quedar
+    // incrustado a la mitad de los headers HTTP o del body JSON.
+    return stripIpdHeaders(response);
   }
 
   // ── parseHttpCode() ──────────────────────────────────────────
@@ -337,6 +326,61 @@ namespace network {
 
     body.trim();
     return body;
+  }
+
+  // ── stripIpdHeaders() ────────────────────────────────────────
+  // Elimina ocurrencias de "+IPD,<len>:" (single connection, CIPMUX=0)
+  // o "+IPD,<link>,<len>:" (multi conexión, CIPMUX=1) de un string
+  // crudo, dejando solo los datos reales. No nos interesa el valor de
+  // <len>/<link> en sí -- solo sacar el encabezado del medio del flujo,
+  // ya que aquí no armamos framing por longitud, solo concatenamos bytes.
+  String RestClient::stripIpdHeaders(const String &raw) {
+    String out;
+    out.reserve(raw.length());
+
+    int i = 0;
+    int len = raw.length();
+
+    while (i < len) {
+
+      if (raw.startsWith("+IPD,", i)) {
+
+        int j = i + 5; // justo después de "+IPD,"
+
+        int firstStart = j;
+        while (j < len && isDigit(raw[j])) j++;
+
+        if (j > firstStart) {
+
+          // ¿Viene un segundo número? ("+IPD,<link>,<len>:")
+          if (j < len && raw[j] == ',') {
+            int afterComma = j + 1;
+            int secondStart = afterComma;
+            int k = afterComma;
+            while (k < len && isDigit(raw[k])) k++;
+
+            if (k > secondStart) {
+              j = k; // el segundo número también es válido
+            }
+            // si no había un segundo número válido, dejamos j como
+            // estaba (apuntando a la coma) y probamos igual el ':'
+            // más abajo -- si no calza, se trata como texto normal.
+          }
+
+          if (j < len && raw[j] == ':') {
+            // Header completo y válido: se descarta, seguimos justo
+            // después del ':'.
+            i = j + 1;
+            continue;
+          }
+        }
+      }
+
+      out += raw[i];
+      i++;
+    }
+
+    return out;
   }
 
 } // namespace network

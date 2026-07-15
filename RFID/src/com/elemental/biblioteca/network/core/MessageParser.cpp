@@ -101,6 +101,11 @@ bool MessageParser::parse(const char* line,
         return true;
     }
 
+    // Nota: en la práctica el ESP-AT manda el ">" SIN un '\n' detrás,
+    // así que ESPAtDriver::readLine() lo intercepta a nivel de bytes
+    // (ver ESPAtDriver::promptPending()) antes de que llegue a formar
+    // una línea completa aquí. Esta rama queda como resguardo por si
+    // algún firmware/variante sí lo termina con '\n'.
     if(strcmp(line,">") == 0)
     {
         command.setType(Command::Type::Prompt);

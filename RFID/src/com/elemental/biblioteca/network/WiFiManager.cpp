@@ -226,6 +226,14 @@ String WiFiManager::sendAT(
     flushESP();
 
 
+    // Si estábamos esperando el prompt ">" de un AT+CIPSEND anterior
+    // que nunca se resolvió (p.ej. por timeout), no queremos arrastrar
+    // esa señal hacia este comando nuevo.
+    _esp.clearPrompt();
+
+
+    bool waitingForPrompt = (waitForStr == ">");
+
 
     _esp.send(
         cmd.c_str()
@@ -248,6 +256,23 @@ String WiFiManager::sendAT(
 
         _esp.update();
 
+
+        // ── Caso especial: prompt ">" ───────────────────────────
+        // No pasa por readCommand()/CommandQueue porque el ESP no lo
+        // termina con '\n' (ver ESPAtDriver::readLine). Se detecta a
+        // nivel de bytes vía promptPending(), evitando el deadlock de
+        // esperar una línea completa que nunca va a llegar mientras
+        // el ESP está esperando que nosotros le mandemos datos.
+        if(waitingForPrompt && _esp.promptPending())
+        {
+
+            _esp.clearPrompt();
+
+            response += ">";
+
+            return response;
+
+        }
 
 
         Command command;
