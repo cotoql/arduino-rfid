@@ -67,3 +67,19 @@ Debe crearse un controlador nuevo que implemente el patrón MEDIATOR
 Mediador
 |_________ Colaborador
 |_________ Colaborador
+
+
+Version 3.0
+RestClient
+      │
+      ▼
+ HttpClient
+      │
+      ▼
+ WiFiManager
+      │
+      ▼
+ ESPAtDriver
+      │
+      ▼
+ HardwareSerial

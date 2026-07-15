@@ -34,11 +34,13 @@ namespace sensor {
     Serial.print(seconds);
     Serial.println(F("s)..."));
     for (byte i = seconds; i > 0; i--) {
-      Serial.print(F("[PIR] "));
+    /*   Serial.print(F("[PIR] "));
       Serial.print(i);
-      Serial.println(F("s..."));
+      Serial.println(F("s...")); */
+      Serial.print(F("."));
       delay(1000);
     }
+    Serial.println();
     Serial.println(F("[PIR] Calibracion completa"));
   }
 
@@ -57,7 +59,7 @@ namespace sensor {
     // Imprime cada 1s (no en cada loop, para no saturar el serial).
     static unsigned long lastRawPrint = 0;
     
-    if (millis() - lastRawPrint >= 1000) {
+   /*  if (millis() - lastRawPrint >= 1000) {
       lastRawPrint = millis();
       Serial.print(F("[PIR-RAW] pin="));
       Serial.print(_pin);
@@ -65,7 +67,7 @@ namespace sensor {
       Serial.print(currentState ? F("HIGH") : F("LOW"));
       Serial.print(F(" millis="));
       Serial.println(millis());
-    } 
+    }  */
 
     if (currentState && !_lastState) {
       if (cooldownExpired()) {

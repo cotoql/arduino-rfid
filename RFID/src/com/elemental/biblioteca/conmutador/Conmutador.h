@@ -53,6 +53,14 @@ namespace conmutador {
     // (mismo índice que el arreglo, no que el número de pin físico).
     unsigned long _lastActivationMs[com::elemental::principal::NUM_CONMUTE_PINS] = {0};
 
+    // FIX: sin esto, update() llamaba resetSignal() sobre CUALQUIER
+    // pin cuyo cooldown "expiró" — y como _lastActivationMs empieza
+    // en 0 para todos, a los 5s de uptime TODOS los pines parecían
+    // tener el cooldown vencido, aunque nunca se hubiera llamado
+    // setSignal() sobre ellos. Ahora solo se resetea un pin si
+    // realmente está marcado como activo.
+    bool _activo[com::elemental::principal::NUM_CONMUTE_PINS] = {false};
+
     // Retorna el índice dentro de CONMUTE_PINS para un pin físico dado,
     // o -1 si ese pin no es gestionado por este Conmutador.
     int indexOf(int pin) const;

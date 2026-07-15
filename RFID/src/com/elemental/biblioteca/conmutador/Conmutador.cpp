@@ -23,10 +23,16 @@ namespace conmutador {
    *  nunca se actualizaba) contra TODOS los pines a la vez. Ahora
    *  cada pin tiene su propio timestamp: uno puede seguir prendido
    *  mientras otro ya se apagó, según cuándo se activó cada uno.
+   *
+   *  FIX 2: además, ahora solo se resetea un pin si _activo[i] es
+   *  true. Antes, como _lastActivationMs empezaba en 0 para todos,
+   *  el cooldown de CUALQUIER pin (incluso uno que nunca se había
+   *  encendido) "expiraba" a los 5s de uptime, y update() mandaba
+   *  digitalWrite(LOW) sobre pines que nadie había activado nunca.
    */
   void Conmutador::update() {
     for (byte i = 0; i < NUM_CONMUTE_PINS; i++) {
-      if (cooldownExpired(i)) {
+      if (_activo[i] && cooldownExpired(i)) {
         resetSignal(CONMUTE_PINS[i]);
       }
     }
@@ -44,11 +50,17 @@ namespace conmutador {
     int idx = indexOf(pin);
     if (idx >= 0) {
       _lastActivationMs[idx] = millis();
+      _activo[idx] = true;
     }
   }
 
   void Conmutador::resetSignal(int pin) {
     digitalWrite(pin, LOW);
+
+    int idx = indexOf(pin);
+    if (idx >= 0) {
+      _activo[idx] = false;
+    }
   }
 
   int Conmutador::indexOf(int pin) const {

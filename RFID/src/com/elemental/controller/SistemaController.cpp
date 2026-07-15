@@ -119,16 +119,16 @@ bool SistemaController::begin() {
 //  cuando detecta algo relevante (tarjeta leída, movimiento, etc.)
 // ════════════════════════════════════════════════════════════
 void SistemaController::update() {
-
+#ifdef RFID_ENABLED
+  _rfid.update();
+#endif
+  
   for (byte i = 0; i < NUM_PIR_SENSORS; i++) {
     sensores[i]->update();
   }
 
   _conmutador.update();
   
-#ifdef RFID_ENABLED
-  _rfid.update();
-#endif
 }
 
 // ════════════════════════════════════════════════════════════
@@ -260,8 +260,8 @@ void SistemaController::grantAccess() {
   _serial.printOK(F("ACCESO OK"));
   _lcd.showGranted();
   _conmutador.setSignal(CONMUTE_PINS[0]);
-  digitalWrite(GRANT_PIN,  HIGH);
-  digitalWrite(DENIED_PIN, LOW);
+  //digitalWrite(GRANT_PIN,  HIGH);
+  //digitalWrite(DENIED_PIN, LOW);
 }
 
 void SistemaController::denyAccess() {
@@ -270,8 +270,8 @@ void SistemaController::denyAccess() {
   _conmutador.setSignal(CONMUTE_PINS[0]);
   _conmutador.setSignal(CONMUTE_PINS[1]);
   _conmutador.setSignal(CONMUTE_PINS[2]);
-  digitalWrite(DENIED_PIN, HIGH);
-  digitalWrite(GRANT_PIN,  LOW);
+  //digitalWrite(DENIED_PIN, HIGH);
+  //digitalWrite(GRANT_PIN,  LOW);
 }
 #endif // RFID_ENABLED
 
