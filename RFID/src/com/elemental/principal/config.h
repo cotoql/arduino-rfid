@@ -34,9 +34,9 @@ namespace principal {
   // --- WIFI ------------------------------------------------
   #ifdef WIFI_ENABLED
    constexpr const char*  SERVER_HOST     = SERVER_HOST_STR;
-  constexpr uint16_t     SERVER_PORT     = SERVER_PORT_NUM;
-  constexpr unsigned int HTTP_TIMEOUT_MS = HTTP_TIMEOUT_MS_NUM;
-  constexpr const char*  API_KEY         = API_KEY_STR;
+  constexpr uint16_t      SERVER_PORT     = SERVER_PORT_NUM;
+  constexpr unsigned int  HTTP_TIMEOUT_MS = HTTP_TIMEOUT_MS_NUM;
+  constexpr const char*   API_KEY         = API_KEY_STR;
    #endif
   // --- END WIFI --------------------------------------------
   

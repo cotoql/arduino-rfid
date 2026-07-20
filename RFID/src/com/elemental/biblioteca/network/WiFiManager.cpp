@@ -22,30 +22,23 @@ _esp(driver)
 
 
 
-bool WiFiManager::begin()
-{
+bool WiFiManager::begin() {
+    //_esp.begin(ESP_SERIAL_BAUD);
 
     delay(500);
 
+    flushESP();
     Serial.println(
         F("[WiFi] Iniciando ESP-01...")
     );
-
-
     String resp = sendAT("AT");
-
-
     if(resp.indexOf("OK") == -1)
     {
-
         Serial.println(
             F("[WiFi] ERROR: ESP no responde")
         );
-
         return false;
-
     }
-
 
     Serial.println(
         F("[WiFi] ESP detectado")
@@ -64,13 +57,13 @@ bool WiFiManager::begin()
     delay(200);
 
 
-    sendAT("AT+CWQAP");
+   sendAT("AT+CWQAP",3000);
 
+delay(1000);
 
-    flushESP();
+flushESP();
 
-
-    return reconnect();
+return reconnect();
 
 }
 
@@ -188,17 +181,12 @@ String WiFiManager::getIP()
     );
 
 
-    int pos = resp.indexOf(
-        "STAIP,\""
-    );
+    int pos = resp.indexOf("STAIP,\"");
 
+if(pos < 0)
+    return "";
 
-    if(pos < 0)
-        return "";
-
-
-
-    pos += 7;
+pos += strlen("STAIP,\"");
 
 
     int end = resp.indexOf(
@@ -235,9 +223,8 @@ String WiFiManager::sendAT(
     bool waitingForPrompt = (waitForStr == ">");
 
 
-    _esp.send(
-        cmd.c_str()
-    );
+    _esp.send(cmd.c_str());
+     delay(10);
 
 
 
@@ -284,6 +271,10 @@ String WiFiManager::sendAT(
         )
         {
 
+            Serial.print("Tipo = ");
+            Serial.println((int)command.type());
+            Serial.print("Data = ");
+            Serial.println(command.data());
             response += extractCommand(command);
 
 
@@ -377,35 +368,64 @@ bool WiFiManager::waitFor(
 
 void WiFiManager::flushESP()
 {
+    String basura;
+
+    while(_esp.readRaw(basura))
+    {
+        basura = "";
+    }
 
     Command command;
 
-
-    while(
-        _esp.readCommand(command)
-    )
+    while(_esp.readCommand(command))
     {
 
     }
-
 }
 
 
 
-String WiFiManager::extractCommand(
-        const Command& command
-)
+String WiFiManager::extractCommand(const Command& command)
 {
+    switch(command.type())
+    {
+        case Command::Type::Ok:
+            return "OK\n";
 
-    /*
-       Ajustar si su Command usa otro campo
-    */
+        case Command::Type::Error:
+            return "ERROR\n";
 
+        case Command::Type::Fail:
+            return "FAIL\n";
 
-    return String(command.data());
+        case Command::Type::Connect:
+            return "CONNECT\n";
 
+        case Command::Type::Closed:
+            return "CLOSED\n";
+
+        case Command::Type::WifiConnected:
+            return "WIFI CONNECTED\n";
+
+        case Command::Type::WifiGotIp:
+            return "WIFI GOT IP\n";
+
+        case Command::Type::WifiDisconnected:
+            return "WIFI DISCONNECT\n";
+
+        case Command::Type::Ready:
+            return "ready\n";
+
+        case Command::Type::Busy:
+            return "busy p...\n";
+
+        case Command::Type::Prompt:
+            return ">\n";
+
+        default:
+            return String(command.data()) + "\n";
+    }
 }
-
 
 String WiFiManager::toHex(
         uint8_t* buf,
@@ -482,10 +502,14 @@ void WiFiManager::syncTime(const String &host, int port)
 {
   String openCmd = "AT+CIPSTART=\"TCP\",\"" + host + "\"," + String(port);
   String resp = sendAT(openCmd, 10000, "CONNECT");
-  if (resp.indexOf("CONNECT") == -1) {
+
+if (resp.indexOf("FAIL") != -1 ||
+    resp.indexOf("ERROR") != -1 ||
+    resp.indexOf("CONNECT") == -1)
+{
     Serial.println(F("[NTP] ERROR: no se pudo conectar"));
     return;
-  }
+}
 
   String request = "GET /time HTTP/1.1\r\n";
   request += "Host: " + host + "\r\n";
@@ -498,22 +522,38 @@ void WiFiManager::syncTime(const String &host, int port)
     return;
   }
 
-  _esp.writeRaw(request.c_str());
-  Serial.print(F("[NTP] request: "));
-  Serial.println(request);
+ _esp.writeRaw(request.c_str());
+
+if(!waitFor("SEND OK",3000))
+{
+    Serial.println(F("[NTP] ERROR SEND"));
+    return;
+}
 
   // Solo LEER en este loop, nada de comandos AT acá dentro
   String httpResp = "";
   unsigned long start = millis();
-  while (millis() - start < 5000) {
-    //while (_esp.available()) httpResp += (char)_esp.read();
-    //if (httpResp.indexOf("CLOSED") != -1) break;
-        String chunk;
-        while (_esp.readRaw(chunk))
-        {
-            httpResp += chunk;
-        }
-  }
+
+
+while (millis() - start < 5000)
+{
+    _esp.update();
+
+    String chunk;
+
+    while (_esp.readRaw(chunk))
+    {
+        httpResp += chunk;
+    }
+
+    if(httpResp.indexOf("CLOSED") != -1)
+    {
+        break;
+    }
+}
+
+
+
 
   if (httpResp.indexOf("CLOSED") == -1) {
     Serial.println(F("[NTP] WARNING: no llegó CLOSED"));

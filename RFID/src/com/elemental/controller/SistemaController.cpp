@@ -76,6 +76,18 @@ bool SistemaController::begin() {
 #endif
 
 #ifdef WIFI_ENABLED
+   _espDriver.begin(ESP_SERIAL_BAUD);
+   delay(1000);
+   _espDriver.send("AT");
+   delay(1000);
+   Command cmd;
+   while(_espDriver.readCommand(cmd)){
+      Serial.print("TIPO=");
+      Serial.print((int)cmd.type());
+      Serial.print(" DATA=");
+      Serial.println(cmd.data());
+   }
+
   _wifi.setMediator(this);
   _lcd.printLine(1, F("  Conectando WiFi   "));
   if (!_wifi.begin()) {
@@ -156,6 +168,7 @@ void SistemaController::notify(mediatorlib::Colleague *sender,
 
     case mediatorlib::Evento::RFID_TARJETA_LEIDA:
       #ifdef RFID_ENABLED
+      _serial.printOK(F("Tarjeta leída"));
         handleTarjetaLeida(payload);
       #endif
       break;
@@ -237,9 +250,11 @@ void SistemaController::handleTarjetaLeida(const String &uid) {
   Serial.print("[TIMING] httpPost tardó: ");
   Serial.println(tDespuesPost - tAntesPost);
 
+  bool accesoDenegado;
   if (!resp.ok) {
     Serial.println(F("[REST] No se pudo registrar el acceso"));
     denyAccess();
+    accesoDenegado = true;
   } else {
     String permitidoStr = resp.getValue("permitido");
     bool permitido = (permitidoStr == "true" || permitidoStr == "1");
@@ -247,19 +262,21 @@ void SistemaController::handleTarjetaLeida(const String &uid) {
     if (permitido) {
       Serial.println(F("[REST] Acceso permitido por el servidor"));
       grantAccess();
+      accesoDenegado = false;
     } else {
       Serial.println(F("[REST] Acceso denegado por el servidor"));
       denyAccess();
+      accesoDenegado = true;
     }
   }
 #else
-  Serial.println(F("[RFID] Verificando localmente..."));
-  _rfid.isCurrentUidAuthorized() ? grantAccess() : denyAccess();
+   Serial.println(F("[RFID] Verificando localmente..."));
+   bool accesoDenegado = !_rfid.isCurrentUidAuthorized();
+   accesoDenegado ? denyAccess() : grantAccess();
 #endif
 
   _serial.printSeparator();
   _rfid.haltCard();
-  //_rfid.PCD_Init(); // reinicia el lector para la siguiente tarjeta
   delay(DELAY_AFTER_CARD_MS);
   _lcd.showReady();
 }

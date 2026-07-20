@@ -87,9 +87,9 @@ namespace rfid {
    * unos pocos milisegundos extra — mucho más barato que perder la
    * capacidad de leer tarjetas hasta el próximo reset físico.
    */
-  void RFIDColleague::haltCard() {
-    _rfid.PICC_HaltA();
-    _rfid.PCD_Init();
+   void RFIDColleague::haltCard() {
+      _rfid.PICC_HaltA();
+      _rfid.PCD_Init();
   }
 
   bool RFIDColleague::isCurrentUidAuthorized() {

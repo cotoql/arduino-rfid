@@ -49,6 +49,8 @@ public:
 
     static const size_t DATA_SIZE = 128;
 
+public:
+
     Command();
 
     void clear();
@@ -57,17 +59,31 @@ public:
 
     void setData(const char* data);
 
+    void setHttpStatus(uint16_t status);
+
+    void setDataLength(uint16_t length);
+
     Type type() const;
 
     const char* data() const;
 
+    uint16_t httpStatus() const;
+
+    uint16_t dataLength() const;
+
     bool is(Type type) const;
+
+    bool hasData() const;
 
 private:
 
     Type _type;
 
     char _data[DATA_SIZE];
+
+    uint16_t _httpStatus;
+
+    uint16_t _dataLength;
 };
 
 }

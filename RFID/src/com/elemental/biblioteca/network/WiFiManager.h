@@ -1,11 +1,12 @@
 #pragma once
 
 #include <Arduino.h>
+#include <sha/sha256.h>
 
+//#include "../../principal/config.h"
 #include "core/ESPAtDriver.h"
 #include "core/Command.h"
 #include "../../principal/wifiConfig.h"
-#include <sha/sha256.h>
 #include "../mediator/Colleague.h"
 
 namespace com

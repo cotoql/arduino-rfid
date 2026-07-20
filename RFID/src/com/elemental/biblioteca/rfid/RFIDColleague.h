@@ -50,17 +50,25 @@ namespace rfid {
     // UIDs autorizados en config.h, sobre la última tarjeta leída.
     bool isCurrentUidAuthorized();
 
-    // Detiene la comunicación con la tarjeta actual (PICC_HaltA).
-    // Expuesto como método público en vez de llamarse dentro de
-    // update(): el momento exacto de "soltar" la tarjeta depende
-    // de cuándo el Mediator termine de mostrar el resultado en LCD,
-    // no de cuándo el lector terminó de leer el UID.
+        // Detiene la comunicación con la tarjeta actual (PICC_HaltA) y
+    // reinicializa el lector para la siguiente lectura.
+    //
+    // hardReset=false (default): reset "suave" por comando SPI
+    // (PCD_Init() normal). Rápido (<1ms), suficiente en el caso común.
+    //
+    // hardReset=true: fuerza un reset FÍSICO real (toggle del pin RST)
+    // en vez del comando SPI. Cuesta ~50ms más (tiempo de arranque del
+    // oscilador del MFRC522 tras el toggle), pero recupera al lector
+    // de estados en los que un reset por SPI no es suficiente —p. ej.
+    // tras un glitch de alimentación/RF, común en clones del MFRC522
+    // cuando hay ruido eléctrico cerca (relés, motores, etc.).
     void haltCard();
 
   private:
     MFRC522 _rfid;
 
     String uidToString(MFRC522::Uid *uid);
+ 
   };
 
 } // namespace rfid

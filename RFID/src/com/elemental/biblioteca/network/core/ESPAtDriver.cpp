@@ -34,13 +34,16 @@ _queue(queue)
 
 bool ESPAtDriver::begin(uint32_t baud)
 {
-
     _serial.begin(baud);
+
+    delay(200);
 
     _buffer.clear();
 
-    return true;
+    while(_serial.available())
+        _serial.read();
 
+    return true;
 }
 
 
@@ -53,15 +56,16 @@ void ESPAtDriver::update()
         Leer datos del ESP
     */
 
-    while(_serial.available())
-    {
+while(_serial.available())
+{
+    char c = (char)_serial.read();
 
-        char c = (char)_serial.read();
+    //Serial.print("[RX] ");
+    //Serial.write(c);
+    //Serial.println();
 
-        _buffer.push(c);
-
-    }
-
+    _buffer.push(c);
+}
 
 
     /*
@@ -89,13 +93,11 @@ void ESPAtDriver::update()
 
 
 
-bool ESPAtDriver::send(const char* command)
-{
-
+bool ESPAtDriver::send(const char* command) {
+    Serial.print(F("[ESP TX] "));
+    Serial.println(command);
     _serial.println(command);
-
     return true;
-
 }
 
 
