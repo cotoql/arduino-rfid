@@ -24,6 +24,7 @@ _esp(driver)
 
 bool WiFiManager::begin() {
     //_esp.begin(ESP_SERIAL_BAUD);
+     sendAT("AT+RFPOWER=50");
 
     delay(500);
 
